@@ -2,12 +2,12 @@
 id: Home
 title: Python RAG Service
 subtitle: Index documentation, retrieve relevant content, and generate grounded answers through a platform-agnostic Python service.
-description: Learn what the Python RAG service does, its core capabilities and use cases, and where to start for deployment, integration, evaluation, or extension.
+description: Learn what the Python RAG service does, its core capabilities and use cases, and where to start for deployment, integration, evaluation, operations, or extension.
 content_type: overview
 lifecycle_status: published
 topics: [topic-architecture]
 next_steps: [Qstrt, SysArch, HowEv]
-last_modified: 2026-10-22
+last_modified: 2026-11-30
 audience: [primary, secondary]
 ---
 
@@ -65,6 +65,12 @@ Run repeatable retrieval and answer evaluations using versioned datasets, automa
 Explore [How evaluation works](/docs/evaluate/how-evaluation-works)
 </Card>
 
+<Card href="/docs/operations/overview" title="Automate indexing and evaluation">
+Keep WordPress content current and run retrieval evaluation through the operations runner. An optional [n8n](https://n8n.io/) workflow can schedule those jobs, check retrieval quality, and report failures.
+<br/>
+View [Operations overview](/docs/operations/overview)
+</Card>
+
 </CardGroup>
 
 ## Common use cases
@@ -76,6 +82,7 @@ Use the service when you want to:
 - experiment with and evaluate retrieval strategies such as hybrid retrieval and reranking
 - understand how indexing, retrieval, grounded generation, and evaluation fit together in a RAG system
 - extend the service with additional content sources or client applications
+- keep a WordPress index current and check retrieval quality after content changes
 
 ## Next steps
 

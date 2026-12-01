@@ -308,7 +308,7 @@ python3 doc-infrastructure/scripts/fern_mermaid.py dev
 
 Stop it with Ctrl+C. Review navigation, links, tables, components, code
 examples, and diagrams in light and dark modes. Classes, other commands, and
-publication infromation are in the [Mermaid guide](diagram-styles/README.md).
+publication information are in the [Mermaid guide](diagram-styles/README.md).
 
 ## Validate changes
 
