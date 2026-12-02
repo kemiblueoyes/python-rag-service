@@ -54,7 +54,6 @@
       "json": "data/operations/runs/874d4473-d85c-4dc3-b314-3225ff8755b5/retrieval_baseline.json",
       "markdown": "data/operations/runs/874d4473-d85c-4dc3-b314-3225ff8755b5/retrieval_baseline.md"
     },
-    "worktree": "/Users/abionta/.codex/worktrees/dd7a/python-rag-service",
     "verification_status": "recorded_settings_match",
     "compared_recorded_settings": {
       "collection": "rag_chunks",
