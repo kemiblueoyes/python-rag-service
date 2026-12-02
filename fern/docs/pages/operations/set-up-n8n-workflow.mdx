@@ -229,33 +229,34 @@ job record. Create a new key only when you need a replacement job.
 
 ## Prepare and verify your policy and baseline
 
-The repository ships `example.retrieval-quality-policy.json` and
-`example.approved-retrieval-baseline.json` in `automation/n8n/policies/`.
-Those files record historical results for The Doc Landscape dataset. They show
-the expected structure. They're not your approved baseline, and the workflow
-doesn't load `example.*` files as the working policy or baseline.
+The repository ships templates in `automation/n8n/policies/examples/`. Those
+files record historical results for The Doc Landscape dataset. They show the
+expected structure. They're not your approved baseline.
 
-Copy the examples to the required working filenames, then replace the
-historical identity, metrics, configuration, known failures, and verification
-records with values from your own reviewed evaluation. Keep scheduled execution
-disabled while preparing these files.
+Copy the templates to the working filenames in `automation/n8n/policies/`, then
+replace the historical identity, metrics, configuration, known failures, and
+verification records with values from your own reviewed evaluation. Keep
+scheduled execution disabled while preparing these files.
 
 ### Create the working files
 
 From the repository root:
 
 ```bash
-cp automation/n8n/policies/example.retrieval-quality-policy.json \
+cp automation/n8n/policies/examples/example.retrieval-quality-policy.json \
   automation/n8n/policies/retrieval-quality-policy.json
-cp automation/n8n/policies/example.approved-retrieval-baseline.json \
+cp automation/n8n/policies/examples/example.approved-retrieval-baseline.json \
   automation/n8n/policies/approved-retrieval-baseline.json
 ```
 
 The workflow reads `retrieval-quality-policy.json` and
-`approved-retrieval-baseline.json`. Git ignores those working copies. Leave the
-`example.*` files unchanged. Copying the examples isn't enough: they still
-contain The Doc Landscape dataset identity, metrics, and verification records
-until you replace them.
+`approved-retrieval-baseline.json` from `automation/n8n/policies/`. Git ignores
+those working copies. Leave the templates in `examples/` unchanged. Don't place
+`example.*` files next to the working files: n8n reads JSON files from that
+directory, and extra files there cause the read to fail.
+
+Copying the templates isn't enough: they still contain The Doc Landscape dataset
+identity, metrics, and verification records until you replace them.
 
 <Warning>
 Copied example files already set `activation.configuration_verified` to `true`
@@ -348,14 +349,13 @@ example. Then check that the workflow can load them:
    `policy` and `baseline`.
 
 The workflow requires the two working filenames under `/opt/rag-policies`.
-**Check policy files** confirms those files exist before the reader loads
-`/opt/rag-policies/*.json`. **Prepare quality rules** then uses only the working
-filenames, so `example.*` files at the top level are ignored. If a working file
+**Check policy files** confirms those files exist. **Read policy files** then
+reads JSON files from that directory. Keep templates in `examples/` and local
+evidence in `evidence/` so they aren't read as working files. If a working file
 is missing, **Check policy files** stops and names each missing file. It doesn't
-use the example files instead. If loading fails, check the mount source,
-file permissions, permitted path, JSON syntax, working filenames, and the
-reported version or verification error. Local evidence files remain in the
-`evidence` subdirectory.
+use the templates in `examples/` instead. If loading fails, check the mount
+source, file permissions, permitted path, JSON syntax, working filenames, and
+the reported version or verification error.
 
 Confirm the loaded baseline identifies your dataset and approved run, and the loaded
 policy has your chosen `policy_id` and metric limits.

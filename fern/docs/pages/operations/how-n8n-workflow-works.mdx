@@ -45,10 +45,10 @@ Both the manual trigger and the schedule start the same flow. The exported
 schedule runs daily at 14:00 in the configured schedule timezone. First, n8n
 checks that the working files `retrieval-quality-policy.json` and
 `approved-retrieval-baseline.json` exist in the mounted policy directory, then
-reads that pair and retains it for the execution. It doesn't load `example.*`
-files. If a working file is missing, the workflow stops and names each missing
-file. Loading, parsing, or initial validation errors stop execution before
-indexing starts.
+reads that pair and retains it for the execution. It doesn't load templates
+from `examples/`. If a working file is missing, the workflow stops and names
+each missing file. Loading, parsing, or initial validation errors stop
+execution before indexing starts.
 
 n8n submits `index_wordpress` through the operations API, then polls the returned
 status URL. For `queued` or `running`, it waits before checking again. A `failed`
@@ -167,14 +167,14 @@ evidence is required and what changes are acceptable.
 
 The workflow reads the baseline and policy from `approved-retrieval-baseline.json`
 and `retrieval-quality-policy.json` under `automation/n8n/policies/`. The
-repository ships `example.approved-retrieval-baseline.json` and
-`example.retrieval-quality-policy.json` with historical results for The Doc
-Landscape dataset. Those files show the expected structure. they're not a live
-baseline, and the workflow doesn't load them as the working pair.
+repository ships templates in `automation/n8n/policies/examples/` with historical
+results for The Doc Landscape dataset. Those files show the expected structure.
+They're not a live baseline, and the workflow doesn't load them as the working
+pair. Don't leave `example.*` files next to the working files.
 
 Create an evaluation dataset with queries and expected results for your own
 content, then evaluate it against your indexed content and retrieval configuration.
-After reviewing and approving those results, copy the examples to the working
+After reviewing and approving those results, copy the templates to the working
 filenames and record your own dataset identity and version, metrics, known failed
 cases, and configuration evidence. Don't reuse the example baseline's scores,
 known failures, or configuration verification as evidence for your own

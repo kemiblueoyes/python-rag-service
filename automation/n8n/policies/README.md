@@ -7,17 +7,18 @@ The RAG Indexing workflow reads two working files from this directory:
 - `approved-retrieval-baseline.json` — the reviewed retrieval results used
   as that comparison point
 
-The repository ships examples at `example.retrieval-quality-policy.json` and
-`example.approved-retrieval-baseline.json`. Those files record historical
+The repository ships templates in `examples/`. Those files record historical
 results for The Doc Landscape dataset `doc-landscape-baseline` version 1.7.
 They show the expected structure. They are not your approved baseline, and
-the workflow does not load `example.*` files as the working policy or
+the workflow does not load files from `examples/` as the working policy or
 baseline.
 
-Copy the examples to the working filenames, then replace the historical
-identity, metrics, configuration, known failures, and verification records
-with values from your own reviewed evaluation. Don't enable scheduled
-execution until those working files describe your deployment.
+Copy the templates to the working filenames in this directory, then replace
+the historical identity, metrics, configuration, known failures, and
+verification records with values from your own reviewed evaluation. Don't
+enable scheduled execution until those working files describe your
+deployment. Don't leave `example.*` files in this directory next to the
+working files.
 
 Don't replace an approved baseline after a successful run, a retry, an
 improvement, or resolution of a known failure. Replace it only after an
@@ -28,15 +29,16 @@ explicit baseline review.
 From the repository root:
 
 ```bash
-cp automation/n8n/policies/example.retrieval-quality-policy.json \
+cp automation/n8n/policies/examples/example.retrieval-quality-policy.json \
   automation/n8n/policies/retrieval-quality-policy.json
-cp automation/n8n/policies/example.approved-retrieval-baseline.json \
+cp automation/n8n/policies/examples/example.approved-retrieval-baseline.json \
   automation/n8n/policies/approved-retrieval-baseline.json
 ```
 
 The working filenames stay `retrieval-quality-policy.json` and
 `approved-retrieval-baseline.json`. Git ignores those copies so local
-deployment files are not committed. Keep the `example.*` files unchanged.
+deployment files are not committed. Keep the templates in `examples/`
+unchanged.
 
 Copying the examples is not enough. The copied files still contain The Doc
 Landscape dataset identity, metrics, and verification records until you
@@ -138,7 +140,7 @@ The workflow checks that these two files exist, then reads and parses them:
 - `/opt/rag-policies/approved-retrieval-baseline.json`
 
 If a working file is missing, the workflow stops and names each missing
-file. It does not use the `example.*` files instead. Load both working files
+file. It does not use the templates in `examples/` instead. Load both working files
 once at the start of each execution, and keep that snapshot for retries.
 Check `schema_version`, `policy_version`, `policy_id`, and configuration
 verification before you compare results. If loading or validation fails,
@@ -188,7 +190,7 @@ yet. **Prepare quality rules** must produce one output item with both
 
 If loading fails, check the mount source, file permissions, permitted path,
 JSON syntax, working filenames, and the reported version or verification
-error. The `example.*` files and anything under `evidence/` are not
+error. Files in `examples/` and anything under `evidence/` are not
 substitutes for the working files.
 
 Confirm the loaded baseline identifies your dataset and approved run, and

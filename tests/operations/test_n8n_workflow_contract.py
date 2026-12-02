@@ -12,6 +12,9 @@ WORKFLOWS = REPO / "automation/n8n/workflows"
 POLICIES = REPO / "automation/n8n/policies"
 POLICY_FILE = "retrieval-quality-policy.json"
 BASELINE_FILE = "approved-retrieval-baseline.json"
+EXAMPLES = POLICIES / "examples"
+EXAMPLE_POLICY = EXAMPLES / "example.retrieval-quality-policy.json"
+EXAMPLE_BASELINE = EXAMPLES / "example.approved-retrieval-baseline.json"
 
 
 def _indexing_workflow():
@@ -137,11 +140,11 @@ def test_empty_policy_directory_lists_both_required_filenames(tmp_path):
 
 def test_example_only_policy_directory_lists_both_required_filenames(tmp_path):
     shutil.copy(
-        POLICIES / "example.retrieval-quality-policy.json",
+        EXAMPLE_POLICY,
         tmp_path / "example.retrieval-quality-policy.json",
     )
     shutil.copy(
-        POLICIES / "example.approved-retrieval-baseline.json",
+        EXAMPLE_BASELINE,
         tmp_path / "example.approved-retrieval-baseline.json",
     )
     result = _run_check_policy_files(tmp_path)
@@ -250,8 +253,10 @@ def test_prepare_quality_rules_accepts_deployment_policy_id():
 
 
 def test_example_policy_files_are_shipped_without_workstation_paths():
-    policy_path = POLICIES / "example.retrieval-quality-policy.json"
-    baseline_path = POLICIES / "example.approved-retrieval-baseline.json"
+    policy_path = EXAMPLE_POLICY
+    baseline_path = EXAMPLE_BASELINE
+    assert not (POLICIES / "example.retrieval-quality-policy.json").exists()
+    assert not (POLICIES / "example.approved-retrieval-baseline.json").exists()
     assert policy_path.is_file()
     assert baseline_path.is_file()
     policy = json.loads(policy_path.read_text())
