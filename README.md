@@ -67,17 +67,15 @@ The operations runner in [`src/rag_service/operations/`](src/rag_service/operati
 
 The included n8n workflows schedule WordPress indexing, evaluate retrieval when content changes, compare results with quality policies, report regressions in Jira, and send failure alerts. Configure the runner connection, credentials, and policy files in your n8n environment. After indexing publishes updated chunks, the public API refreshes its in-memory BM25 index on the next search or answer request.
 
-See the [operations runner guide](https://python-rag-service.docs.buildwithfern.com/docs/operations/run-operations-runner) for setup, manual verification, Docker connectivity, and recovery behavior. [Set up the n8n workflow](https://python-rag-service.docs.buildwithfern.com/docs/operations/set-up-n8n-workflow) and [How the n8n workflow works](https://python-rag-service.docs.buildwithfern.com/docs/operations/how-n8n-workflow-works) cover scheduling, quality routing, Jira reporting, and alerts. Workflow exports are in [`automation/n8n/`](automation/n8n/). The [retrieval quality policy](automation/n8n/policies/README.md) records the approved baseline and how to mount the policy files for n8n.
+See the [operations runner guide](https://python-rag-service.docs.buildwithfern.com/docs/operations/run-operations-runner) for setup, manual verification, Docker connectivity, and recovery behavior. [Set up the n8n workflow](https://python-rag-service.docs.buildwithfern.com/docs/operations/set-up-n8n-workflow) and [How the n8n workflow works](https://python-rag-service.docs.buildwithfern.com/docs/operations/how-n8n-workflow-works) cover scheduling, quality routing, Jira reporting, and alerts. Workflow exports are in [`automation/n8n/`](automation/n8n/). The [retrieval quality policy](automation/n8n/policies/README.md) explains how to copy the example policy and baseline files, create your own working files, and mount them for n8n.
 
 ## Evaluation
 
-The evaluation framework measures retrieval and answer quality separately using a versioned dataset, automated checks, and human review.
+The evaluation framework measures retrieval and answer quality separately using versioned datasets, automated checks, and human review.
 
-The recorded Doc Landscape baseline uses dataset version `1.5` with 22 cases. Retrieval passed 21 of 22 cases and returned no chunks for all 8 expected-empty queries. A separately recorded answer run passed all 22 structural checks, and human review passed all 14 answerable responses.
+Create an evaluation dataset for your own indexed content to measure retrieval relevance, source coverage, unsupported-query handling, and answer quality. The repository includes an example dataset based on content from The Doc Landscape.
 
-These results describe saved runs on one corpus. The known retrieval limitation is incomplete source coverage for a compound query. Changes to content, models, prompts, or retrieval settings can change the results.
-
-See [recorded evaluation results](https://python-rag-service.docs.buildwithfern.com/docs/evaluate/recorded-evaluation-results) for the run dates, metrics, limitations, and links to the saved reports. The [retrieval failure analysis](docs/evaluation/retrieval-failure-analysis.md) documents the experiments that led to the current pipeline.
+See [Run the evaluation](https://python-rag-service.docs.buildwithfern.com/docs/evaluate/run-the-evaluation) to prepare a dataset, run evaluations, and generate reports. The [retrieval failure analysis](docs/evaluation/retrieval-failure-analysis.md) documents the experiments that led to the current retrieval pipeline.
 
 ## Documentation engineering
 
@@ -124,8 +122,8 @@ bash scripts/audit-locked-dependencies.sh
 | [`src/rag_service/operations/`](src/rag_service/operations/) | Authenticated runner for indexing and retrieval-evaluation jobs |
 | [`clients/wordpress/`](clients/wordpress/) | WordPress reference client and its tests |
 | [`tests/`](tests/) | Python service and documentation-tool tests |
-| [`automation/n8n/`](automation/n8n/) | Indexing, retrieval-quality, Jira regression, and failure-alert workflows. [`policies/README.md`](automation/n8n/policies/README.md) explains the quality policy and approved baseline |
-| [`evaluation/`](evaluation/) | Evaluation datasets and recorded report snapshots |
+| [`automation/n8n/`](automation/n8n/) | Indexing, retrieval-quality, Jira regression, and failure-alert workflows. [`policies/README.md`](automation/n8n/policies/README.md) explains the example policy files and how to create your working baseline and policy |
+| [`evaluation/`](evaluation/) | Example evaluation dataset and output directory for generated reports |
 | [`fern/`](fern/) | Published documentation source and Fern configuration |
 | [`doc-infrastructure/`](doc-infrastructure/) | [Maintainer guide](doc-infrastructure/README.md), content model, templates, style, terminology, technical-accuracy and Fern platform rules, Mermaid palette, and page registry |
 | [`docs/design/`](docs/design/) | Project design, implementation roadmap, and architecture decisions |

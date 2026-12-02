@@ -69,7 +69,7 @@ Profiles are registered by name and selected through the `WORDPRESS_PROFILE` env
 
 The built-in `default` profile contains no site-specific mappings, enrichers, preserved block classes, or excluded headings. It allows ordinary WordPress posts and pages to use the generic behavior without adopting assumptions from The Doc Landscape.
 
-The built-in `doc_landscape` profile demonstrates site-specific behavior. It:
+The original `doc_landscape` profile demonstrated the site-specific behavior listed here. It is no longer shipped or registered; `default` is the only built-in profile. The historical profile provided:
 
 - Maps The Doc Landscape ACF fields into canonical metadata
 - Translates audience codes into readable labels while retaining the original codes

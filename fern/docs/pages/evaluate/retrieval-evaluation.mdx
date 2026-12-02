@@ -7,9 +7,8 @@ content_type: general_reference
 lifecycle_status: published
 topics: [topic-retrieval-evaluation, topic-support-detection]
 components: [component-evaluation-framework, component-retrieval-service]
-next_steps: [RecEvRes]
 related_pages: [RtrvPipe, EvArch, KnLmt, HowEv, EvalRef]
-last_modified: 2026-11-25
+last_modified: 2026-12-02
 audience: [secondary]
 ---
 
@@ -17,8 +16,8 @@ Retrieval evaluation scores the chunks the current retrieval pipeline returns fo
 defines the relevance judgments, the metrics for the top 5 chunks, how expected-empty cases test the support gate,
 and the rule that marks a case passed.
 
-Apply these checks to a dataset you create for your own indexed content. The project includes an example
-dataset for The Doc Landscape WordPress corpus; its recorded results describe that example.
+Apply these checks to a dataset you create for your own indexed content. The project includes an example evaluation
+dataset.
 
 To generate a retrieval report, run `rag_service.commands.evaluate_retrieval`. See [Run the evaluation](/docs/evaluate/run-the-evaluation).
 
@@ -135,11 +134,6 @@ is retrieved.
 - **Primary sources:** Reciprocal rank and `hit_at_k` use primary sources only.
 - **Expected-empty scores:** Expected-empty cases still receive `0` for recall and reciprocal rank. Those numbers aren't the pass rule.
 - **Success rates:** `overall_success_rate` and `hit_rate_at_k` answer different questions. The hit rate covers answerable cases only.
-
-## Next steps
-
-**[Current evaluation results](/docs/evaluate/recorded-evaluation-results)**: Read the recorded retrieval results
-for this methodology.
 
 ## Related pages
 

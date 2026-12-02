@@ -7,7 +7,6 @@ from rag_service.connectors.wordpress.connector import WordPressConnector
 from rag_service.connectors.wordpress.mapper import map_wordpress_post
 from rag_service.connectors.wordpress.models import WordPressPost
 from rag_service.processing.pipeline import process_documents
-from rag_service.profiles.doc_landscape import DOC_LANDSCAPE_WORDPRESS_PROFILE
 
 SECRET = "s3cret-token"
 REJECTED_URLS = (
@@ -116,16 +115,12 @@ def test_one_rejected_url_leaves_the_other_document_indexed(
     assert "record_id=3" in caplog.text
 
 
-def test_rejected_parent_and_series_urls_are_not_stored_on_chunks(
+def test_rejected_parent_urls_are_not_stored_on_chunks(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     parent = wordpress_post(
         20,
         "javascript:alert(1)",
-        acf={
-            "aeo_page_name": "Series name",
-            "aeo_page_description": "Series description",
-        },
     )
     child = wordpress_post(
         21,
@@ -134,10 +129,7 @@ def test_rejected_parent_and_series_urls_are_not_stored_on_chunks(
     )
     client = Mock()
     client.fetch_all.return_value = [parent, child]
-    connector = WordPressConnector(
-        client,
-        profile=DOC_LANDSCAPE_WORDPRESS_PROFILE,
-    )
+    connector = WordPressConnector(client)
 
     with caplog.at_level(logging.WARNING):
         documents = connector.fetch_documents()
@@ -149,10 +141,8 @@ def test_rejected_parent_and_series_urls_are_not_stored_on_chunks(
     assert child_document.indexable is True
     assert child_document.metadata["parent_title"] == "Record 20"
     assert "parent_url" not in child_document.metadata
-    assert "series_url" not in child_document.metadata
     assert [chunk.document_id for chunk in chunks] == ["wordpress:page:21"]
     assert chunks[0].url == "https://example.com/child/"
     assert "parent_url" not in chunks[0].metadata
-    assert "series_url" not in chunks[0].metadata
     assert "javascript:" not in caplog.text
     assert "record_id=20" in caplog.text

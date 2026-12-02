@@ -44,6 +44,10 @@ check:
     valid-local-references: error
     valid-docs-endpoints: error
 
+redirects:
+  - source: /docs/evaluate/recorded-evaluation-results
+    destination: /docs/home
+
 tabs:
   docs:
     display-name: Docs
@@ -111,8 +115,6 @@ navigation:
             path: docs/pages/evaluate/retrieval-evaluation.mdx
           - page: Answer evaluation
             path: docs/pages/evaluate/answer-evaluation.mdx
-          - page: Recorded evaluation results
-            path: docs/pages/evaluate/recorded-evaluation-results.mdx
       - section: Operations
         contents:
           - page: Overview

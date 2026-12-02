@@ -7,8 +7,8 @@ content_type: general_reference
 lifecycle_status: published
 topics: [topic-limitations]
 components: [component-wordpress-connector, component-indexing-pipeline, component-retrieval-service, component-answer-generation-service, component-public-api, component-evaluation-framework, component-operations-runner, component-n8n-workflows]
-related_pages: [SysArch, RtrvPipe, AnsGenCit, RecEvRes]
-last_modified: 2026-11-25
+related_pages: [SysArch, RtrvPipe, AnsGenCit]
+last_modified: 2026-12-02
 audience: [primary, secondary]
 ---
 
@@ -55,11 +55,7 @@ different vector and lexical generations. File metadata checks avoid hashing the
 
 The retrieval pipeline ranks chunks by relevance without explicitly selecting evidence for each part of a compound question.
 
-In the recorded `multi-section-001` case, the top five results were relevant but included only one of three designated primary sources.
-The earlier answer passed human review, so the observed limitation concerns retrieval coverage.
-
 For questions with several distinct parts, try separate queries and inspect their source coverage.
-See [Recorded evaluation results](/docs/evaluate/recorded-evaluation-results) for the case details.
 
 ### The support cutoff needs validation for your corpus
 
@@ -191,20 +187,16 @@ See [Prepare and verify your policy and baseline](/docs/operations/set-up-n8n-wo
 
 ## Evaluation scope
 
-The recorded benchmark uses the bundled example dataset, `doc-landscape-baseline` version `1.7`, which covers
-22 cases on The Doc Landscape corpus. Its results don't establish quality for other corpora or query patterns.
+Evaluation results are specific to the indexed content, evaluation dataset, models, and retrieval configuration used.
+They don't establish quality for other corpora or query patterns.
 
-Retrieval and answer evaluation were recorded in separate runs. The snapshots don't establish that both used identical indexed content.
-Human review covers one set of 14 answers and doesn't measure consistency across repeated generation runs.
+Human review of generated answers from a single evaluation run doesn't measure consistency across repeated generation runs.
 
-Create your own dataset with representative queries and source judgments for your indexed content, then evaluate
-your deployment. Use the recorded rates as examples of results for the bundled dataset.
-See [Recorded evaluation results](/docs/evaluate/recorded-evaluation-results) for run conditions and comparison limits,
-and [Run the evaluation](/docs/evaluate/run-the-evaluation) to generate your own reports.
+Create an evaluation dataset with representative queries, source judgments, and answer expectations for your own indexed content.
+See [Run the evaluation](/docs/evaluate/run-the-evaluation) to generate your own reports.
 
 ## Related pages
 
 - **[System architecture](/docs/architecture/system-architecture)**: Understand component responsibilities and integration boundaries.
 - **[Retrieval pipeline](/docs/architecture/retrieval-pipeline)**: Review candidate selection, reranking, and the support gate.
 - **[Answer generation and citations](/docs/architecture/answer-generation-and-citations)**: Review context assembly and application-side citation checks.
-- **[Recorded evaluation results](/docs/evaluate/recorded-evaluation-results)**: Inspect the evidence behind the documented quality limitations.

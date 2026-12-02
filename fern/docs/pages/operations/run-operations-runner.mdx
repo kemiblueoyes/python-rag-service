@@ -11,7 +11,7 @@ prerequisites: [RIndxUpdt, RnEv]
 next_steps: [StUpN8nWkflw]
 related_pages: [OpsOvrvw, CnfgRef, KnLmt, RtrvlEv]
 audience: [primary]
-last_modified: 2026-11-25
+last_modified: 2026-12-02
 ---
 
 Run the Python RAG Service operations runner to submit incremental WordPress indexing
@@ -304,6 +304,27 @@ these job failure codes:
 | `dispatch_failed` | The runner couldn't start execution. Inspect runner availability before submitting a new job. |
 | `storage_failed` | The runner couldn’t save the job status or outcome. Correct the storage problem and inspect possible external writes. |
 | `runner_interrupted` | Restart recovery found unfinished work. Review its effects before submitting a new job. |
+
+### Resolve a missing evaluation dataset
+
+If `evaluation/datasets/baseline.json` is missing, the retrieval evaluation job
+ends with `status: failed` and `error.code: operation_failed`. The public message
+remains "The operation failed. Check local configuration and diagnostics."
+
+Check the operations-server terminal for `reason=evaluation_dataset_missing` and
+the job ID. The diagnostic reports
+`Evaluation dataset not found: evaluation/datasets/baseline.json` and explains
+how to prepare the file. This diagnostic includes no credentials or traceback.
+
+Use `evaluation/datasets/example.baseline.json` as a starting point. Update the
+cases to match your indexed content and save your dataset as
+`evaluation/datasets/baseline.json` in the runner's repository checkout.
+[Run the evaluation](/docs/evaluate/run-the-evaluation) explains how to prepare
+the dataset.
+
+The failed job generates no reports, and the runner remains available. After
+saving the dataset, submit a new evaluation job with a new idempotency key.
+Reusing the failed job's key returns its existing record without rerunning it.
 
 ## Recover interrupted jobs
 

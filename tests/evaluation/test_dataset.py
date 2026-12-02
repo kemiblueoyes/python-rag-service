@@ -104,14 +104,44 @@ def test_load_evaluation_dataset_raises_for_missing_file(
 ) -> None:
     dataset_path = tmp_path / "missing.json"
 
-    with pytest.raises(FileNotFoundError):
+    with pytest.raises(FileNotFoundError) as exc_info:
         load_evaluation_dataset(dataset_path)
 
-def test_repository_baseline_dataset_is_valid() -> None:
-    dataset = load_evaluation_dataset(
-        "evaluation/datasets/baseline.json"
-    )
+    assert str(exc_info.value) == f"Evaluation dataset not found: {dataset_path}"
+
+
+def test_repository_example_dataset_is_valid() -> None:
+    dataset = load_evaluation_dataset("evaluation/datasets/example.baseline.json")
 
     assert dataset.dataset_id == "doc-landscape-baseline"
     assert dataset.version == "1.7"
     assert len(dataset.cases) == 22
+
+
+@pytest.mark.parametrize("absolute", [False, True])
+def test_missing_default_dataset_has_setup_guidance(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    absolute: bool,
+) -> None:
+    monkeypatch.chdir(tmp_path)
+    path = Path("evaluation/datasets/baseline.json")
+    if absolute:
+        path = path.resolve()
+
+    with pytest.raises(FileNotFoundError) as exc_info:
+        load_evaluation_dataset(path)
+
+    assert str(exc_info.value) == (
+        f"Evaluation dataset not found: {path}\n\n"
+        "Use evaluation/datasets/example.baseline.json as a starting point. "
+        "Save your dataset as evaluation/datasets/baseline.json and update "
+        "the test cases to match your indexed content."
+    )
+
+
+def test_missing_custom_baseline_has_no_default_guidance(tmp_path: Path) -> None:
+    path = tmp_path / "evaluation/datasets/baseline.json"
+    with pytest.raises(FileNotFoundError) as exc_info:
+        load_evaluation_dataset(path)
+    assert str(exc_info.value) == f"Evaluation dataset not found: {path}"

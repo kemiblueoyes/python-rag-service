@@ -76,7 +76,7 @@ A profile supplies everything specific to a particular WordPress installation:
 - Site-specific document relationships and roles (for example series landing pages)
 - HTML components that must be preserved intact (for example wp-block-accordion)
 - Site-specific processing hints (for example headings to exclude)
-- The included doc_landscape profile therefore means: for this WordPress site, here is what these ACF fields mean, here is how audience codes should be translated, here is how series relationships work, and preserve these accordion blocks.
+- The original `doc_landscape` profile demonstrated these mappings, audience translations, series relationships, and accordion preservation. That profile is no longer shipped or registered; the custom profile mechanism remains available.
 
 Another WordPress site can use the default profile or add its own profile without modifying the reusable WordPress client, mapper, or connector.
 

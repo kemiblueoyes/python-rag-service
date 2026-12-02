@@ -161,7 +161,7 @@ A profile may provide:
 - HTML components that must be preserved intact
 - Section headings to exclude from retrieval content
 
-The built-in `default` profile adds no site-specific behavior. The `doc_landscape` profile interprets The Doc Landscape's custom fields, audience codes, series relationships, and accordion blocks.
+The only built-in profile is `default`, which adds no site-specific behavior. Custom profiles can interpret a site's custom fields, value mappings, document relationships, and HTML blocks.
 
 Another WordPress site can use the default profile or add its own profile without modifying the reusable WordPress client, mapper, or connector. Profiles still produce canonical documents. They do not move site logic into the RAG pipeline.
 

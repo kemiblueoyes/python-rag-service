@@ -9,7 +9,7 @@ topics: [topic-configuration]
 components: [component-wordpress-connector, component-retrieval-service, component-vector-database, component-embedding-provider, component-language-model-provider]
 next_steps: [IndxWP]
 related_pages: [ConfSrv, Auth, RtrvPipe, TmeOutRtr, IntWP]
-last_modified: 2026-11-27
+last_modified: 2026-12-02
 audience: [primary, secondary]
 ---
 
@@ -85,7 +85,7 @@ post types to retrieve, and the connector profile.
 | `WORDPRESS_REQUEST_TIMEOUT` | number | No | `10` | A number of seconds | Sets how long the WordPress connector waits for each WordPress REST API response during indexing. |
 | `WORDPRESS_PAGE_SIZE` | integer | No | `100` | An integer from 1 through 100. | Sets how many items the connector requests on each WordPress REST page. |
 | `WORDPRESS_COLLECTIONS` | array of strings | No | `["posts","pages"]` | A JSON array of post type REST bases | Lists the post types the connector retrieves. Each REST base must exist under the configured `WORDPRESS_API_PATH`, such as `posts`, `pages`, or a custom post type exposed in the REST API. |
-| `WORDPRESS_PROFILE` | string | No | `default` | `default`, `doc_landscape` | Selects the connector profile. `default` fits a standard WordPress site. `doc_landscape` is an example profile for one live WordPress site. |
+| `WORDPRESS_PROFILE` | string | No | `default` | `default` or a registered custom profile name | Selects a profile registered in `WORDPRESS_PROFILES` in `src/rag_service/profiles/wordpress.py`. The only built-in profile is `default`, for standard WordPress content. |
 
 ## Retrieval
 

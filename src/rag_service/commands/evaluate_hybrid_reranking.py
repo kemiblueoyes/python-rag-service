@@ -474,7 +474,10 @@ def main() -> None:
             "a remote Qdrant instance."
         )
 
-    dataset = load_evaluation_dataset(DATASET_PATH)
+    try:
+        dataset = load_evaluation_dataset(DATASET_PATH)
+    except FileNotFoundError as exc:
+        raise SystemExit(str(exc)) from None
     chunks = _load_chunks()
 
     corpus = [_document_for_bm25(chunk) for chunk in chunks]

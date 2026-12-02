@@ -1,37 +1,126 @@
-# Retrieval quality policy v1
+# Retrieval quality policy files
 
-`retrieval-quality-policy.json` defines how you compare a retrieval evaluation
-with the approved baseline. `approved-retrieval-baseline.json` records dataset
-1.7's initial report, generated at `2026-10-14T01:54:03.845276+00:00`. The
-baseline `summary` matches the supplied `retrieval_baseline.json`, stored
-unchanged at `evidence/doc-landscape-v1.7-initial-retrieval.json`. The baseline
-records that file's SHA-256 digest. Don't replace this baseline after a
-successful run, a retry, an improvement, or resolution of a known failure.
-Replace it only after an explicit baseline review.
+The RAG Indexing workflow reads two working files from this directory:
 
-## Verified configuration for dataset 1.7
+- `retrieval-quality-policy.json` — rules for comparing a retrieval
+  evaluation with the approved baseline
+- `approved-retrieval-baseline.json` — the reviewed retrieval results used
+  as that comparison point
 
-Operations evaluation job `874d4473-d85c-4dc3-b314-3225ff8755b5` succeeded for
-dataset 1.7. `evidence/doc-landscape-v1.7-configuration-job.json` stores the
-complete job result, without secrets. The recorded settings match the original
-report: collection `rag_chunks`, embedding model `voyage-4-lite`, support
-cutoff `0.7`, and `k=5`. Dataset identity and case counts match as well. The
-fresh summary equals the original summary, and only `multi-section-001` failed.
-The fixed summary still comes from the original retrieval report that was supplied
-with the baseline.
+The repository ships examples at `example.retrieval-quality-policy.json` and
+`example.approved-retrieval-baseline.json`. Those files record historical
+results for The Doc Landscape dataset `doc-landscape-baseline` version 1.7.
+They show the expected structure. They are not your approved baseline, and
+the workflow does not load `example.*` files as the working policy or
+baseline.
 
-The fresh operations job supplies the remaining configuration fields. The
-original retrieval report records only collection, embedding model, support cutoff,
-and `k`, so it can't establish the other historical values. The verification
-job didn't change any settings. When required metadata is missing or the
-configuration doesn't match, return `needs_review` before you make a
-metric-based quality decision.
+Copy the examples to the working filenames, then replace the historical
+identity, metrics, configuration, known failures, and verification records
+with values from your own reviewed evaluation. Don't enable scheduled
+execution until those working files describe your deployment.
+
+Don't replace an approved baseline after a successful run, a retry, an
+improvement, or resolution of a known failure. Replace it only after an
+explicit baseline review.
+
+## Create the working files from the examples
+
+From the repository root:
+
+```bash
+cp automation/n8n/policies/example.retrieval-quality-policy.json \
+  automation/n8n/policies/retrieval-quality-policy.json
+cp automation/n8n/policies/example.approved-retrieval-baseline.json \
+  automation/n8n/policies/approved-retrieval-baseline.json
+```
+
+The working filenames stay `retrieval-quality-policy.json` and
+`approved-retrieval-baseline.json`. Git ignores those copies so local
+deployment files are not committed. Keep the `example.*` files unchanged.
+
+Copying the examples is not enough. The copied files still contain The Doc
+Landscape dataset identity, metrics, and verification records until you
+replace them.
+
+## Prepare your evaluation dataset
+
+Use `evaluation/datasets/example.baseline.json` to understand the dataset
+format, then create cases for your indexed content: queries your users ask,
+relevant and nonrelevant sources, and expected-empty cases. Give the dataset
+its own `dataset_id` and `version`. Save it as
+`evaluation/datasets/baseline.json`. The operations runner reads that fixed
+path.
+
+See [Run the evaluation](../../../fern/docs/pages/evaluate/run-the-evaluation.mdx)
+for the dataset fields and evaluation commands.
+
+## Run retrieval evaluation and review the results
+
+Submit `evaluate_retrieval` through the operations runner against your
+indexed content. A `succeeded` job means the reports were written. It does
+not mean retrieval quality is acceptable.
+
+Inspect the job's `result.summary`, `result.failed_case_ids`, and
+`result.retrieval_configuration`. Open the JSON and Markdown files listed in
+`result.report_paths` on the runner's computer. Review each failure before
+you treat the run as a candidate baseline. Correct unacceptable failures and
+evaluate again.
+
+See [Run the operations runner](../../../fern/docs/pages/operations/run-operations-runner.mdx)
+to submit the job and inspect reports.
+
+Retain the JSON report and complete job response under `evidence/` using
+names that identify your dataset and run. Those evidence files stay local.
+
+## Establish your approved baseline
+
+Edit `approved-retrieval-baseline.json`. Use your reviewed evaluation job,
+not the example's historical values:
+
+| Field | Value to use |
+| --- | --- |
+| `baseline_id` | A unique identifier for your approved dataset and run |
+| `dataset_id`, `dataset_version`, `generated_at` | Values from the job's `result` |
+| `summary` | The complete, unrounded `result.summary` |
+| `retrieval_configuration` | That job's complete `result.retrieval_configuration` |
+| `k` | That job's `result.retrieval_configuration.k` |
+| `known_failed_case_ids` | Failures you reviewed and accepted, or `[]` |
+| `configuration_evidence` | Records of that same job and your configuration checks |
+
+Use `result.failed_case_ids` to identify failures for review. Don't carry
+over `multi-section-001` or automatically accept every failed case. The
+runner does not create the approved-baseline file for you.
+
+Set `configuration_evidence.verification_status` to
+`recorded_settings_match` only after you confirm that the job's dataset
+identity, case counts, and retrieval configuration match the baseline you
+are approving. Don't copy the example's job ID, timestamps, or provenance
+note.
+
+## Configure your quality policy
+
+Edit `retrieval-quality-policy.json`. Set `policy_id` to an identifier for
+your deployment. The workflow requires a nonempty `policy_id`; it does not
+require a specific value or a matching change in the workflow code.
+
+Update `scope` to describe your evaluation coverage. Choose a `minimum` and
+`maximum_decline` for each metric in `metric_rules` from your reviewed
+results and quality requirements. The example limits are historical values
+from dataset 1.7, not recommended thresholds for every dataset. Keep
+`baseline_file` set to `approved-retrieval-baseline.json`. Keep
+`schema_version: 1` and `policy_version: 1` in both working files: the
+included comparator supports that format and policy version.
+
+Set `activation.configuration_verified` to `true` only after you have
+reviewed your own evaluation results and verified the working files. Don't
+set it only to bypass the workflow's checks.
 
 ## Mount the policy files in Docker n8n
 
-Mount `automation/n8n/policies` read-only into the n8n container so the workflow
-can access the policy files. For example, add this entry to the existing n8n
-service's Docker Compose `volumes` list, keeping the service's other mounts:
+Mount `automation/n8n/policies` read-only into the n8n container so the
+workflow can access the working files. For example, add this entry to the
+existing n8n service's Docker Compose `volumes` list, keeping the service's
+other mounts:
 
 ```yaml
 volumes:
@@ -39,29 +128,72 @@ volumes:
 ```
 
 Recreate the n8n container through its existing deployment procedure so the
-mount takes effect. Read and parse these two files from the container:
+mount takes effect. Confirm that file-access restrictions allow
+`/opt/rag-policies`. Without this mount, the n8n container doesn't include
+the repository checkout.
+
+The workflow checks that these two files exist, then reads and parses them:
 
 - `/opt/rag-policies/retrieval-quality-policy.json`
 - `/opt/rag-policies/approved-retrieval-baseline.json`
 
-Read them with the deployment's permitted local-file mechanism, then parse the
-JSON. Confirm that file-access restrictions allow `/opt/rag-policies`. Without
-this mount, the n8n container doesn't include the repository checkout. Load
-both files once at the start of each execution, and keep that snapshot for
-retries. Check `schema_version`, `policy_version`, and configuration
-verification before you compare results. If loading or validation fails, stop
-the comparison and report the specific error. Don't record that run as passed.
+If a working file is missing, the workflow stops and names each missing
+file. It does not use the `example.*` files instead. Load both working files
+once at the start of each execution, and keep that snapshot for retries.
+Check `schema_version`, `policy_version`, `policy_id`, and configuration
+verification before you compare results. If loading or validation fails,
+stop the comparison and report the specific error. Don't record that run as
+passed.
 
-When you deploy another reviewed version, update the mounted policy and
-baseline together, while no new execution can load a partially updated pair.
-Keep earlier versions in Git.
+When you deploy another reviewed pair, pause scheduled executions, replace
+the working policy and baseline together, verify them, then resume. Don't
+let a new execution load a partially updated pair.
 
-The RAG Indexing workflow (`automation/n8n/workflows/rag-indexing-workflow.json`)
-loads these policy files, compares retrieval results, and routes confirmed
-regressions to Jira. Importing the workflow doesn't verify your deployment
-configuration. In your n8n instance, configure and verify the policy-file
-mount, runner and Jira credentials, Jira project and issue type, schedule, and
-failure-alert workflow.
+The RAG Indexing workflow
+(`automation/n8n/workflows/rag-indexing-workflow.json`) loads these working
+files, compares retrieval results, and routes confirmed regressions to Jira.
+Importing the workflow doesn't verify your deployment configuration. In your
+n8n instance, configure and verify the policy-file mount, runner and Jira
+credentials, Jira project and issue type, schedule, and failure-alert
+workflow.
+
+See [Set up n8n workflow](../../../fern/docs/pages/operations/set-up-n8n-workflow.mdx)
+for credential, schedule, and verification steps.
+
+## Verify the configuration before scheduled execution
+
+Keep scheduled execution disabled until the working files describe your
+deployment.
+
+Check that the container can read and parse both working files:
+
+```bash
+docker compose exec -T n8n node -e '
+const fs = require("node:fs");
+for (const name of ["retrieval-quality-policy.json", "approved-retrieval-baseline.json"]) {
+  const data = JSON.parse(fs.readFileSync(`/opt/rag-policies/${name}`, "utf8"));
+  console.log(JSON.stringify({file: name, schema_version: data.schema_version,
+    policy_version: data.policy_version, policy_id: data.policy_id,
+    baseline_id: data.baseline_id}, null, 2));
+}
+'
+```
+
+Confirm schema and policy version 1 for both files, and that `policy_id` and
+`baseline_id` identify your deployment rather than the example. Then in the
+n8n editor, run **Check policy files**, **Read policy files**, **Parse
+policy files**, and **Prepare quality rules**. Don't run the indexing nodes
+yet. **Prepare quality rules** must produce one output item with both
+`policy` and `baseline`.
+
+If loading fails, check the mount source, file permissions, permitted path,
+JSON syntax, working filenames, and the reported version or verification
+error. The `example.*` files and anything under `evidence/` are not
+substitutes for the working files.
+
+Confirm the loaded baseline identifies your dataset and approved run, and
+the loaded policy has your chosen `policy_id` and metric limits. Don't copy
+baseline settings into an evaluation result to make it appear comparable.
 
 ## Compare retrieval results with the baseline
 
@@ -69,33 +201,35 @@ Normalize runner results and report metadata to the field names in
 `retrieval-quality-policy.json`. For runner results, read top-level `k` from
 `retrieval_configuration.k`. The stored report already uses top-level `k`. A
 command-line report doesn't include the full retrieval configuration. Don't
-copy the baseline configuration into that report. Associate the configuration
-with the evaluation job that produced the report before you compare.
+copy the baseline configuration into that report. Associate the
+configuration with the evaluation job that produced the report before you
+compare.
 
 Use the first matching outcome, in this order: `operational_failure`,
 `needs_review`, `quality_failed`, then `passed`. A missing or null required
-metric is unavailable, so the outcome is `needs_review`. A supplied non-number,
-non-finite value, or value outside the inclusive range 0 to 1 is malformed, so
-the outcome is `operational_failure`. When case-count or coverage metadata is
-missing, return `needs_review`. When counts or case outcomes contradict each
-other, return `operational_failure`. To identify new failures, require either
-complete case outcomes (`case_id` and a boolean `passed`) or the runner's
-`failed_case_ids` list.
+metric is unavailable, so the outcome is `needs_review`. A supplied
+non-number, non-finite value, or value outside the inclusive range 0 to 1 is
+malformed, so the outcome is `operational_failure`. When case-count or
+coverage metadata is missing, return `needs_review`. When counts or case
+outcomes contradict each other, return `operational_failure`. To identify
+new failures, require either complete case outcomes (`case_id` and a
+boolean `passed`) or the runner's `failed_case_ids` list.
 
-Compare the unrounded decimal values. A metric passes when it meets its minimum
-and its maximum decline, including exact equality. Don't round the baseline or
-the published metrics. Use decimal-safe comparisons so binary floating-point
-subtraction doesn't turn an exact boundary into a failure, and test equality
-explicitly. Record every metric breach and every newly failed case. A
-maximum-decline breach or a newly failed case qualifies for the Jira regression
-route in the RAG Indexing workflow. Configure and verify that integration
-before you enable scheduled runs. Include known failure `multi-section-001` in
-the outcome when quality passes.
+Compare the unrounded decimal values. A metric passes when it meets its
+minimum and its maximum decline, including exact equality. Don't round the
+baseline or the published metrics. Use decimal-safe comparisons so binary
+floating-point subtraction doesn't turn an exact boundary into a failure,
+and test equality explicitly. Record every metric breach and every newly
+failed case. A maximum-decline breach or a newly failed case qualifies for
+the Jira regression route in the RAG Indexing workflow. Configure and
+verify that integration before you enable scheduled runs. Known failures
+recorded in your approved baseline remain visible on a quality pass; they
+do not by themselves fail the policy.
 
 Record these fields in every outcome, as the policy declares:
 `indexing_job_id`, `evaluation_job_id`, `n8n_execution_id`, `policy_version`,
 `dataset_version`, `report_paths`, and `reasons`. When a context field is
 unavailable, leave it null and record a reason. Don't invent an ID.
 Comparability doesn't require a corpus fingerprint, because indexing is
-expected to change source content. A reviewed change to labels or references
-requires a new dataset version and a baseline review.
+expected to change source content. A reviewed change to labels or
+references requires a new dataset version and a baseline review.

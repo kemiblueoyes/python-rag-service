@@ -340,7 +340,10 @@ def run(
 
 def main() -> None:
     """Run the retrieval baseline using the existing CLI defaults."""
-    run(DATASET_PATH, JSON_OUTPUT_PATH, MARKDOWN_OUTPUT_PATH)
+    try:
+        run(DATASET_PATH, JSON_OUTPUT_PATH, MARKDOWN_OUTPUT_PATH)
+    except FileNotFoundError as exc:
+        raise SystemExit(str(exc)) from None
 
     print(
         "PASS: Retrieval evaluation written to "

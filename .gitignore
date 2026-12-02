@@ -211,16 +211,26 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 
-
 # Other
 # Staged Fern site produced by doc-infrastructure/scripts/fern_mermaid.py
 .generated/
 
-Notes.md
 # Local index and evaluation artifacts at the repo root only.
 # Use a leading slash so docs/data/ (glossary source) stays tracked.
 /data/
-TODO.md
+
+# Generated evaluation reports
+evaluation/reports/*
+!evaluation/reports/.gitkeep
+
+# Saved human-created baseline datasaet
+evaluation/datasets/baseline.json
+
+# User-created n8n retrieval quality files
+automation/n8n/policies/approved-retrieval-baseline.json
+automation/n8n/policies/retrieval-quality-policy.json
+automation/n8n/policies/evidence/*
+!automation/n8n/policies/evidence/.gitkeep
 
 # Node
 node_modules/
@@ -230,3 +240,10 @@ clients/wordpress/python-rag-service-client/tests/tmp/
 
 # n8n import testing for documentation
 n8n-import-test/
+
+# Notes
+Notes.md
+TODO.md
+
+# Local WordPress profile retained outside the supported source tree
+/src/rag_service/profiles/doc_landscape.py

@@ -1,4 +1,5 @@
 import json
+import sqlite3
 from pathlib import Path
 from unittest.mock import MagicMock
 
@@ -176,3 +177,76 @@ def test_index_partial_factory_failure_closes_owned_client(monkeypatch):
     with pytest.raises(ValueError):
         adapters.index("job")
     embedding.close.assert_called_once_with()
+
+
+def test_missing_default_dataset_failure_and_recovery(tmp_path, monkeypatch, caplog):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(settings, "operations_api_key", SecretStr("operations-test"))
+    monkeypatch.setattr(settings, "voyage_api_key", "SECRET-voyage")
+    monkeypatch.setattr(settings, "qdrant_api_key", "SECRET-qdrant")
+    factory = MagicMock(side_effect=AssertionError("Must not create a service"))
+    monkeypatch.setattr(evaluator, "create_retrieval_service", factory)
+    database = tmp_path / "jobs.db"
+    operations = {
+        "evaluate_retrieval": adapters.evaluate,
+        "index_wordpress": lambda _: {"ok": True},
+    }
+    with TestClient(create_app(database, operations)) as client:
+        submitted = submit(client, "evaluate_retrieval")
+        assert submitted.status_code == 202
+        failed = completed(client, submitted.json())
+        assert failed["status"] == "failed"
+        assert failed["result"] is None
+        assert failed["error"] == {
+            "code": "operation_failed",
+            "message": (
+                "The operation failed. Check local configuration and diagnostics."
+            ),
+        }
+        assert failed["started_at"] and failed["completed_at"]
+        with sqlite3.connect(database) as db:
+            persisted = json.loads(
+                db.execute(
+                    "SELECT record FROM jobs WHERE job_id=?", (failed["job_id"],)
+                ).fetchone()[0]
+            )
+        assert persisted == failed
+        assert client.get("/health").json() == {"status": "ok"}
+        next_job = submit(client, "index_wordpress", "next")
+        assert next_job.status_code == 202
+        assert completed(client, next_job.json())["status"] == "succeeded"
+
+    records = [
+        r
+        for r in caplog.records
+        if getattr(r, "reason", None) == "evaluation_dataset_missing"
+    ]
+    assert len(records) == 1
+    record = records[0]
+    assert record.operation == "evaluate_retrieval"
+    assert record.getMessage() == (
+        f"job_id={failed['job_id']} "
+        "Evaluation dataset not found: evaluation/datasets/baseline.json\n\n"
+        "Use evaluation/datasets/example.baseline.json as a starting point. "
+        "Save your dataset as evaluation/datasets/baseline.json and update "
+        "the test cases to match your indexed content."
+    )
+    assert record.exc_info is None
+    assert record.stack_info is None
+    visible = json.dumps(persisted) + caplog.text
+    for secret in ("SECRET-voyage", "SECRET-qdrant", "operations-test"):
+        assert secret not in visible
+    factory.assert_not_called()
+    assert not (tmp_path / "data").exists()
+
+
+@pytest.mark.parametrize("error", [FileNotFoundError("SECRET"), RuntimeError("SECRET")])
+def test_unrelated_evaluation_errors_are_not_logged(monkeypatch, caplog, error):
+    monkeypatch.setattr(evaluator, "run", MagicMock(side_effect=error))
+    with pytest.raises(type(error)):
+        adapters.evaluate("unrelated-failure")
+    assert "SECRET" not in caplog.text
+    assert not any(
+        getattr(r, "reason", None) == "evaluation_dataset_missing"
+        for r in caplog.records
+    )
