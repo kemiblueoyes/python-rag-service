@@ -53,7 +53,7 @@ def test_writes_canonical_documents_and_processed_chunks(
     monkeypatch.setattr(
         settings,
         "wordpress_profile",
-        "doc_landscape",
+        "custom_test",
     )
     monkeypatch.setattr(settings, "wordpress_request_timeout", 10.0)
     monkeypatch.setattr(settings, "wordpress_page_size", 100)
@@ -88,7 +88,7 @@ def test_writes_canonical_documents_and_processed_chunks(
         collections=("posts", "pages", "glossary"),
     )
     client.close.assert_called_once_with()
-    profile_resolver.assert_called_once_with("doc_landscape")
+    profile_resolver.assert_called_once_with("custom_test")
 
     document_payload = json.loads(document_path.read_text(encoding="utf-8"))
     chunk_payload = json.loads(chunk_path.read_text(encoding="utf-8"))

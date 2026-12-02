@@ -39,21 +39,11 @@
     "retrieval_rrf_k": 60,
     "retrieval_support_cutoff": 0.7
   },
-  "report_reference": {
-    "path": "evidence/doc-landscape-v1.7-initial-retrieval.json",
-    "original_filename": "retrieval_baseline.json",
-    "sha256": "d026a07480ae2e29ab9f5061c7a0ce252d278afcecbcd8cd85607eeafad885da"
-  },
   "configuration_evidence": {
-    "path": "evidence/doc-landscape-v1.7-configuration-job.json",
     "evaluation_job_id": "874d4473-d85c-4dc3-b314-3225ff8755b5",
     "generated_at": "2026-10-14T19:22:09.706507+00:00",
     "dataset_id": "doc-landscape-baseline",
     "dataset_version": "1.7",
-    "report_paths": {
-      "json": "data/operations/runs/874d4473-d85c-4dc3-b314-3225ff8755b5/retrieval_baseline.json",
-      "markdown": "data/operations/runs/874d4473-d85c-4dc3-b314-3225ff8755b5/retrieval_baseline.md"
-    },
     "verification_status": "recorded_settings_match",
     "compared_recorded_settings": {
       "collection": "rag_chunks",

@@ -1,9 +1,13 @@
 from unittest.mock import Mock
 
 from rag_service.connectors.wordpress.client import WordPressClient
-from rag_service.connectors.wordpress.connector import WordPressConnector
+from rag_service.connectors.wordpress.connector import (
+    WordPressConnector,
+    WordPressConnectorProfile,
+)
+from rag_service.connectors.wordpress.mapper import WordPressMetadataMapping
 from rag_service.connectors.wordpress.models import WordPressPost
-from rag_service.profiles.doc_landscape import DOC_LANDSCAPE_WORDPRESS_PROFILE
+from rag_service.models.canonical_document import CanonicalDocument
 
 
 def make_page(
@@ -30,96 +34,23 @@ def make_page(
     )
 
 
-def test_enriches_series_landing_page_and_child() -> None:
-    series_page = make_page(
-        10,
-        "Writing About AI",
-        acf={
-            "aeo_page_name": "Writing About AI Series",
-            "aeo_page_description": ("Articles about documenting AI products."),
-        },
-    )
-    child_page = make_page(
-        11,
-        "AI Assistants and Agents",
-        parent=10,
-    )
-
+def test_custom_profile_applies_document_enrichers() -> None:
+    page = make_page(10, "Installation")
     client = Mock(spec=WordPressClient)
-    client.fetch_all.return_value = [series_page, child_page]
+    client.fetch_all.return_value = [page]
 
-    connector = WordPressConnector(
-        client,
-        profile=DOC_LANDSCAPE_WORDPRESS_PROFILE,
-    )
-    documents = connector.fetch_documents()
+    def enrich(
+        records: list[WordPressPost], documents: list[CanonicalDocument]
+    ) -> None:
+        assert records == [page]
+        documents[0].metadata["custom_section"] = "Getting started"
 
-    documents_by_id = {document.source_id: document for document in documents}
+    document = WordPressConnector(
+        client, profile=WordPressConnectorProfile(document_enrichers=(enrich,))
+    ).fetch_documents()[0]
 
-    parent_document = documents_by_id["10"]
-    child_document = documents_by_id["11"]
-
-    assert parent_document.document_role == "landing"
-    assert parent_document.metadata["page_role"] == "series_landing_page"
-    assert parent_document.metadata["series_name"] == "Writing About AI Series"
-    assert (
-        parent_document.metadata["series_description"]
-        == "Articles about documenting AI products."
-    )
-
-    assert child_document.document_role == "content"
-    assert child_document.metadata["page_role"] == "series_article"
-    assert child_document.metadata["series_name"] == "Writing About AI Series"
-    assert (
-        child_document.metadata["series_url"] == "https://example.com/writing-about-ai/"
-    )
-    assert child_document.metadata["parent_title"] == "Writing About AI"
-    assert (
-        child_document.metadata["parent_url"] == "https://example.com/writing-about-ai/"
-    )
-
-
-def test_enriches_nested_series_descendant() -> None:
-    series_page = make_page(
-        10,
-        "Writing About AI",
-        acf={
-            "aeo_page_name": "Writing About AI Series",
-        },
-    )
-    section_page = make_page(
-        11,
-        "AI Product Landscape",
-        parent=10,
-    )
-    article_page = make_page(
-        12,
-        "AI Assistants and Agents",
-        parent=11,
-    )
-
-    client = Mock(spec=WordPressClient)
-    client.fetch_all.return_value = [
-        series_page,
-        section_page,
-        article_page,
-    ]
-
-    connector = WordPressConnector(
-        client,
-        profile=DOC_LANDSCAPE_WORDPRESS_PROFILE,
-    )
-    documents = connector.fetch_documents()
-
-    article_document = next(
-        document for document in documents if document.source_id == "12"
-    )
-
-    assert article_document.metadata["parent_title"] == ("AI Product Landscape")
-    assert article_document.metadata["series_name"] == ("Writing About AI Series")
-    assert article_document.metadata["series_url"] == (
-        "https://example.com/writing-about-ai/"
-    )
+    assert document.metadata["custom_section"] == "Getting started"
+    assert document.document_role == "content"
 
 
 def test_regular_page_is_not_marked_as_series_content() -> None:
@@ -160,22 +91,32 @@ def test_default_profile_preserves_hierarchy_without_series_semantics() -> None:
     assert "series_name" not in child_document.metadata
 
 
-def test_doc_landscape_profile_maps_multiple_audiences() -> None:
+def test_custom_profile_maps_multiple_audiences() -> None:
     page = make_page(
         40,
         "Audience Example",
-        acf={"target_audience": ["TW", "DL"]},
+        acf={"target_audience": ["ADMIN", "USER"]},
     )
     client = Mock(spec=WordPressClient)
     client.fetch_all.return_value = [page]
 
     document = WordPressConnector(
         client,
-        profile=DOC_LANDSCAPE_WORDPRESS_PROFILE,
+        profile=WordPressConnectorProfile(
+            metadata_mappings=(
+                WordPressMetadataMapping(
+                    "acf",
+                    "target_audience",
+                    "audience",
+                    value_map={"ADMIN": "Administrator", "USER": "User"},
+                ),
+                WordPressMetadataMapping("acf", "target_audience", "audience_codes"),
+            )
+        ),
     ).fetch_documents()[0]
 
     assert document.metadata["audience"] == [
-        "Technical Writer",
-        "Documentation Leader",
+        "Administrator",
+        "User",
     ]
-    assert document.metadata["audience_codes"] == ["TW", "DL"]
+    assert document.metadata["audience_codes"] == ["ADMIN", "USER"]

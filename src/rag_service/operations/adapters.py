@@ -1,5 +1,6 @@
 """Fixed operations; HTTP clients cannot choose configuration or paths."""
 
+import logging
 from pathlib import Path
 from typing import Any
 
@@ -7,7 +8,10 @@ from rag_service.client_lifecycle import close_client
 from rag_service.commands import evaluate_retrieval, index_wordpress
 from rag_service.config import settings
 from rag_service.embeddings import create_embedding_provider
+from rag_service.evaluation.dataset import EvaluationDatasetNotFoundError
 from rag_service.vectorstores import create_vector_store
+
+logger = logging.getLogger(__name__)
 
 RUNS_DIRECTORY = Path("data/operations/runs")
 DOCUMENT_PATH = Path("data/wordpress-documents.json")
@@ -57,9 +61,22 @@ def evaluate(job_id: str) -> dict[str, Any]:
     directory = RUNS_DIRECTORY / job_id
     json_path = directory / "retrieval_baseline.json"
     markdown_path = directory / "retrieval_baseline.md"
-    report = evaluate_retrieval.run(
-        evaluate_retrieval.DATASET_PATH, json_path, markdown_path
-    )
+    try:
+        report = evaluate_retrieval.run(
+            evaluate_retrieval.DATASET_PATH, json_path, markdown_path
+        )
+    except EvaluationDatasetNotFoundError as exc:
+        # Never log arbitrary exception text or the chained OS exception.
+        logger.error(
+            "job_id=%s %s",
+            job_id,
+            exc.diagnostic_message,
+            extra={
+                "operation": "evaluate_retrieval",
+                "reason": "evaluation_dataset_missing",
+            },
+        )
+        raise
     return {
         "dataset_id": report["dataset_id"],
         "dataset_version": report["dataset_version"],

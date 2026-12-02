@@ -88,13 +88,13 @@ pages:
   - id: RIndxUpdt
     content_type: how_to
 
-  - id: RNEvalReports
-    content_type: release_note
-
   - id: RNInitialSnapshot
     content_type: release_note
 
   - id: RNOperationsAutomation
+    content_type: release_note
+
+  - id: RNSimplifiedEvalAutomtnSetup
     content_type: release_note
 
   - id: RecEvRes

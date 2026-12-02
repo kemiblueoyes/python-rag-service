@@ -10,7 +10,7 @@ components: [component-n8n-workflows, component-operations-runner, component-eva
 prerequisites: [OpsRunr, HowN8nWkflw, HowEv, RtrvlEv]
 related_pages: [CnfgRef, EvalRef, KnLmt]
 audience: [primary]
-last_modified: 2026-11-25
+last_modified: 2026-12-02
 ---
 
 Set up the Python RAG Service n8n workflows to schedule WordPress indexing, evaluate
@@ -229,10 +229,44 @@ job record. Create a new key only when you need a replacement job.
 
 ## Prepare and verify your policy and baseline
 
-The supplied policy and baseline describe The Doc Landscape dataset. Use their
-file structure as a starting point, but replace the dataset-specific values,
-results, limits, and evidence with your own. Keep scheduled execution disabled
-while preparing these files.
+The repository ships templates in `automation/n8n/policies/examples/`. Those
+files record historical results for The Doc Landscape dataset. They show the
+expected structure. They're not your approved baseline.
+
+Copy the templates to the working filenames in `automation/n8n/policies/`, then
+replace the historical identity, metrics, configuration, known failures, and
+verification records with values from your own reviewed evaluation. Keep
+scheduled execution disabled while preparing these files.
+
+### Create the working files
+
+From the repository root:
+
+```bash
+cp automation/n8n/policies/examples/example.retrieval-quality-policy.json \
+  automation/n8n/policies/retrieval-quality-policy.json
+cp automation/n8n/policies/examples/example.approved-retrieval-baseline.json \
+  automation/n8n/policies/approved-retrieval-baseline.json
+```
+
+The workflow reads `retrieval-quality-policy.json` and
+`approved-retrieval-baseline.json` from `automation/n8n/policies/`. Git ignores
+those working copies. Leave the templates in `examples/` unchanged. Don't place
+`example.*` files next to the working files: n8n reads JSON files from that
+directory, and extra files there cause the read to fail.
+
+Copying the templates isn't enough: they still contain The Doc Landscape dataset
+identity, metrics, and verification records until you replace them.
+
+<Warning>
+Copied example files already set `activation.configuration_verified` to `true`
+and `configuration_evidence.verification_status` to `recorded_settings_match`.
+**Prepare quality rules** succeeds for those copied files. That success doesn't
+mean you reviewed your own evaluation. The workflow rejects files only when those
+fields are missing or unverified, not when they still describe the example
+dataset. Replace the historical identity, metrics, and verification records
+before you enable the schedule.
+</Warning>
 
 ### Prepare your approved baseline
 
@@ -240,8 +274,9 @@ Review the successful operations evaluation of your dataset before approving it
 as a baseline. A successful job alone doesn't establish acceptable retrieval
 quality. Retain its JSON report and complete job response under
 `automation/n8n/policies/evidence/` using names that identify your dataset and run.
+Those evidence files stay local.
 
-Update `automation/n8n/policies/approved-retrieval-baseline.json`:
+Edit `automation/n8n/policies/approved-retrieval-baseline.json`:
 
 | Field | Value to use |
 | --- | --- |
@@ -251,26 +286,25 @@ Update `automation/n8n/policies/approved-retrieval-baseline.json`:
 | `retrieval_configuration` | That job's complete `result.retrieval_configuration` |
 | `k` | That job's `result.retrieval_configuration.k` |
 | `known_failed_case_ids` | Failures you reviewed and accepted for this baseline, or an empty list if none |
-| `report_reference` | Your saved report's path, original filename, and 256-bit Secure Hash Algorithm (SHA) digest |
-| `configuration_evidence` | An object recording the saved job response's path, actual job ID, dataset, report paths, and configuration checks |
+| `configuration_evidence` | Records of that same job, including its job ID, dataset identity, compared settings, and configuration checks |
 
 Use `result.failed_case_ids` to identify failures for review. Don't carry over
 `multi-section-001` or automatically accept every failed case. Correct unacceptable
 failures and evaluate again before approving the baseline. The runner doesn't
 create the approved-baseline file for you.
 
-Replace the example evidence paths, workstation path, timestamps, comparison
-results, and provenance note with records of your own run. You can calculate the
-saved report's digest with `shasum -a 256` followed by its file path. Keep the
-source report unchanged so the digest continues to identify that evidence.
+Replace the example job ID, timestamps, compared settings, and provenance note
+with records of your own run.
 
 ### Configure your quality policy
 
 In `automation/n8n/policies/retrieval-quality-policy.json`, set `policy_id` to an
-identifier for your deployment, such as `product-docs-retrieval-quality`. Update
-`scope` to describe your evaluation coverage and choose a `minimum` and
-`maximum_decline` for each metric in `metric_rules` based on your reviewed results
-and quality requirements. The supplied limits are examples, not recommended
+identifier for your deployment, such as `product-docs-retrieval-quality`. The
+workflow requires a nonempty `policy_id`. It doesn't require a specific value
+or a matching change in the workflow code. Update `scope` to describe your
+evaluation coverage and choose a `minimum` and `maximum_decline` for each metric
+in `metric_rules` based on your reviewed results and quality requirements. The
+example limits are historical values from dataset 1.7, not recommended
 thresholds for every dataset. Retain the required metrics, completeness checks,
 and comparison fields used by the included comparator.
 
@@ -279,29 +313,17 @@ Keep `baseline_file` set to `approved-retrieval-baseline.json`. Keep
 supports that format and policy version. A new policy ID doesn't require a new
 policy version.
 
-Update the matching identifier in the workflow too. Open **Prepare quality rules**
-and replace `doc-landscape-retrieval-quality` with exactly the same `policy_id`.
-For the example identifier, the filter becomes:
-
-```javascript
-const policies = documents.filter(
-  doc => doc?.policy_id === 'product-docs-retrieval-quality'
-);
-```
-
-Leave the rest of the node's code in place and save the workflow. Renaming the
-JSON value alone causes policy loading to fail. The baseline loader accepts your
-new `baseline_id` without a matching code change.
-
 After checking the saved evidence against your approved dataset and configuration,
 set the baseline's `configuration_evidence.verification_status` to
 `"recorded_settings_match"` and the policy's `activation.configuration_verified`
-to `true`. Update the status and verification notes to describe your checks. Don't retain the example's verification claims or set these values
-merely to bypass the workflow's checks.
+to `true`. Update the status and verification notes to describe your checks.
+Don't retain the example's verification claims or set these values
+merely to bypass the workflow's checks. Copied examples already have both
+values set, so leaving them unchanged still passes **Prepare quality rules**.
 
 ### Verify the prepared files
 
-Check that the container can read and parse both mounted files:
+Check that the container can read and parse both working files:
 
 ```bash
 docker compose exec -T n8n node -e '
@@ -309,29 +331,38 @@ const fs = require("node:fs");
 for (const name of ["retrieval-quality-policy.json", "approved-retrieval-baseline.json"]) {
   const data = JSON.parse(fs.readFileSync(`/opt/rag-policies/${name}`, "utf8"));
   console.log(JSON.stringify({file: name, schema_version: data.schema_version,
-    policy_version: data.policy_version}, null, 2));
+    policy_version: data.policy_version, policy_id: data.policy_id,
+    baseline_id: data.baseline_id}, null, 2));
 }
 '
 ```
 
-Confirm that the command reports schema and policy version 1 for both files.
-Then check that the workflow can read them:
+Confirm that the command reports schema and policy version 1 for both files, and
+that `policy_id` and `baseline_id` identify your deployment rather than the
+example. Then check that the workflow can load them:
 
-1. In the n8n editor, run **Prepare quality rules** and the nodes leading to it.
+1. In the n8n editor, run **Check policy files** through **Prepare quality rules**.
    Don't run the indexing nodes yet.
-2. Check that **Read policy files** and **Parse policy files** finish successfully.
+2. Check that **Check policy files**, **Read policy files**, and **Parse policy
+   files** finish successfully.
 3. Check that **Prepare quality rules** produces one output item with both
    `policy` and `baseline`.
 
-The imported file selector is `/opt/rag-policies/*.json`. Keep only the policy
-and baseline JSON files at that directory's top level. If loading fails, check
-the mount source, file permissions, permitted path, JSON syntax, and reported
-version or verification error. The evidence files remain in the `evidence`
-subdirectory.
+The workflow requires the two working filenames under `/opt/rag-policies`.
+**Check policy files** confirms those files exist. **Read policy files** then
+reads JSON files from that directory. Keep templates in `examples/` and local
+evidence in `evidence/` so they aren't read as working files. If a working file
+is missing, **Check policy files** stops and names each missing file. It doesn't
+use the templates in `examples/` instead. If loading fails, check the mount
+source, file permissions, permitted path, JSON syntax, working filenames, and
+the reported version or verification error.
 
-Confirm the loaded baseline identifies your dataset and approved run, and the
-loaded policy has your chosen `policy_id` and metric limits. Don't copy baseline
-settings into an evaluation result to make it appear comparable.
+Confirm the loaded baseline identifies your dataset and approved run, and the loaded
+policy has your chosen `policy_id` and metric limits.
+
+<Warning>A successful **Prepare quality rules** run doesn't prove you replaced the example
+verification records: copied examples already pass that check. Don't copy
+baseline settings into an evaluation result to make it appear comparable.</Warning>
 
 Changing the approved baseline requires review and approval. When deploying an
 approved pair of files, pause scheduled executions, replace the policy and baseline

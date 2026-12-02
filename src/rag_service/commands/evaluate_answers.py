@@ -123,7 +123,10 @@ def main() -> None:
             "a remote Qdrant instance."
         )
 
-    dataset = load_evaluation_dataset(DATASET_PATH)
+    try:
+        dataset = load_evaluation_dataset(DATASET_PATH)
+    except FileNotFoundError as exc:
+        raise SystemExit(str(exc)) from None
     retrieval_service = create_retrieval_service(settings)
     answer_generator = create_answer_generator(settings)
 

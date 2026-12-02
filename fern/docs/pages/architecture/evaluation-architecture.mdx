@@ -8,8 +8,8 @@ lifecycle_status: published
 topics: [topic-architecture, topic-evaluation]
 components: [component-evaluation-framework]
 next_steps: [RnEv]
-related_pages: [RtrvlEv, AnsEv, RecEvRes, HowEv, EvalRef]
-last_modified: 2026-11-25
+related_pages: [RtrvlEv, AnsEv, HowEv, EvalRef]
+last_modified: 2026-12-02
 audience: [secondary]
 ---
 
@@ -107,15 +107,14 @@ flowchart TD
 
 ## The shared dataset
 
-Both live evaluations load `evaluation/datasets/baseline.json`. The project ships this file as an example dataset
-for The Doc Landscape WordPress corpus, with ID `doc-landscape-baseline` and version `1.7`. These values identify
-the bundled example. Each test case has a query, optional filters, retrieval expectations, and, in the bundled
-example, an answer expectation.
+Both live evaluations load `evaluation/datasets/baseline.json`. The project includes an example evaluation dataset
+`evaluation/datasets/example.baseline.json`. Each test case has a query, optional filters, retrieval expectations,
+and, in the bundled example, an answer expectation.
 
 Create your own dataset for your indexed content and user questions, with its own ID and version. Use the example
 to understand the format, then define your own queries, source judgments, and answer expectations.
 [Run the evaluation](/docs/evaluate/run-the-evaluation#prepare-your-dataset) explains how to place your dataset
-at the path the commands read, or use the bundled example with an index of The Doc Landscape’s public content.
+at the path the commands read.
 
 The retrieval expectation names relevant and nonrelevant sources and sets `expect_empty`. The answer expectation
 sets `expected_sufficient_evidence` and lists required points for human review. Reports copy the dataset ID and
@@ -253,6 +252,5 @@ qualitative report using your own dataset or the bundled example.
 
 - **[Retrieval evaluation](/docs/evaluate/retrieval-evaluation)**: Look up retrieval metrics and the case success rule.
 - **[Answer evaluation](/docs/evaluate/answer-evaluation)**: Look up the structural checks and the qualitative scores.
-- **[Current evaluation results](/docs/evaluate/recorded-evaluation-results)**: Read the recorded results for the bundled example dataset.
 - **[How evaluation works](/docs/evaluate/how-evaluation-works)**: See what the dataset measures and why the checks stay separate.
 - **[Evaluation framework reference](/docs/reference/evaluation-framework-reference)**: Look up the dataset, report, and human-review fields for this architecture.

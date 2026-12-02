@@ -11,7 +11,7 @@ prerequisites: [OpsOvrvw]
 next_steps: [StUpN8nWkflw]
 related_pages: [OpsRunr, RtrvlEv, KnLmt]
 audience: [secondary]
-last_modified: 2026-11-25
+last_modified: 2026-12-02
 ---
 
 The optional n8n workflow keeps WordPress content indexed and checks retrieval
@@ -42,9 +42,12 @@ the completed evaluation meets the policy.
 ## The workflow from trigger to outcome
 
 Both the manual trigger and the schedule start the same flow. The exported
-schedule runs daily at 14:00 in the configured schedule timezone. First, n8n reads
-the policy and approved baseline from the mounted policy directory and retains
-that pair for the execution. Loading, parsing, or initial validation errors stop
+schedule runs daily at 14:00 in the configured schedule timezone. First, n8n
+checks that the working files `retrieval-quality-policy.json` and
+`approved-retrieval-baseline.json` exist in the mounted policy directory, then
+reads that pair and retains it for the execution. It doesn't load templates
+from `examples/`. If a working file is missing, the workflow stops and names
+each missing file. Loading, parsing, or initial validation errors stop
 execution before indexing starts.
 
 n8n submits `index_wordpress` through the operations API, then polls the returned
@@ -163,25 +166,29 @@ declined after content changes. The **retrieval quality policy** defines which
 evidence is required and what changes are acceptable.
 
 The workflow reads the baseline and policy from `approved-retrieval-baseline.json`
-and `retrieval-quality-policy.json` under `automation/n8n/policies/`. The files
-included in the repository describe this project's dataset and retrieval setup.
-Use them as examples when preparing the files for your own deployment.
+and `retrieval-quality-policy.json` under `automation/n8n/policies/`. The
+repository ships templates in `automation/n8n/policies/examples/` with historical
+results for The Doc Landscape dataset. Those files show the expected structure.
+They're not a live baseline, and the workflow doesn't load them as the working
+pair. Don't leave `example.*` files next to the working files.
 
 Create an evaluation dataset with queries and expected results for your own
 content, then evaluate it against your indexed content and retrieval configuration.
-After reviewing and approving those results, record them in your deployment's
-`approved-retrieval-baseline.json`, including the dataset identity and version,
-metrics, known failed cases, and evidence of the configuration used. Don't reuse
-the example baseline's scores, known failures, or configuration verification as
-evidence for your own deployment.
+After reviewing and approving those results, copy the templates to the working
+filenames and record your own dataset identity and version, metrics, known failed
+cases, and configuration evidence. Don't reuse the example baseline's scores,
+known failures, or configuration verification as evidence for your own
+deployment. The workflow requires a nonempty `policy_id`; it doesn't require a
+specific value.
 
-Review `retrieval-quality-policy.json` as well. Its metric minimums and allowed
-declines should reflect your quality requirements and evaluation results. Keep
-the files compatible with the workflow: its **Compare retrieval quality** step
-supports schema version 1 and policy version 1. It compares each new evaluation
-with your approved baseline using those rules. See
+Review your working `retrieval-quality-policy.json` as well. Its metric minimums
+and allowed declines should reflect your quality requirements and evaluation
+results. Keep the files compatible with the workflow: its **Compare retrieval
+quality** step supports schema version 1 and policy version 1. It compares each
+new evaluation with your approved baseline using those rules. See
 [Run the evaluation](/docs/evaluate/run-the-evaluation) for dataset and evaluation
-setup.
+setup, and [Set up n8n workflow](/docs/operations/set-up-n8n-workflow#prepare-and-verify-your-policy-and-baseline)
+to create the working files.
 
 ### Establish whether results can be compared
 
@@ -203,7 +210,8 @@ are operational failures. Neither condition establishes a confirmed regression.
 ### Apply metric and test case rules
 
 For comparable, complete results, each metric must meet its minimum and stay
-within its allowed decline from the baseline. The included policy defines:
+within its allowed decline from the baseline. Your working policy sets those
+limits. The example policy file records these historical values from dataset 1.7:
 
 | Metric | Minimum | Maximum decline |
 | --- | --- | --- |
@@ -221,15 +229,15 @@ and higher scores also pass that check.
 
 The quality check uses the full recorded values without rounding them first.
 Its calculation preserves exact decimal boundaries so a score at the limit does
-not fail because of a small calculation error. The policy sets these limits for
-this project's initial local setup. Other deployments may need different limits based
-on their own evaluation results.
+not fail because of a small calculation error. The example limits illustrate the
+comparison rules. Set your working policy's limits from your own evaluation
+results.
 
 A failed test case absent from the baseline's known-failure list also causes a
 quality failure. Existing known failures remain visible but don't by themselves
-fail the policy. For example, the included example dataset 1.7 baseline records
-`multi-section-001` as a known failure. That recorded exception is specific to
-this baseline, not a guarantee about current results.
+fail the policy. Known failures come from your approved baseline, not from the
+workflow. The example baseline records `multi-section-001` as a historical known
+failure for that dataset; don't carry it into another deployment.
 
 A quality pass, improved metrics, or resolution of a known failure doesn't
 replace the approved baseline. Replacement requires explicit review. Changes to

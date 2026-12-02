@@ -8,8 +8,8 @@ lifecycle_status: published
 topics: [topic-evaluation]
 components: [component-evaluation-framework]
 next_steps: [RtrvlEv, AnsEv, RnEv, EvalRef]
-related_pages: [EvArch, RecEvRes, KnLmt]
-last_modified: 2026-11-25
+related_pages: [EvArch, KnLmt]
+last_modified: 2026-12-02
 audience: [secondary]
 ---
 
@@ -35,19 +35,19 @@ This page explains what that evaluation covers and why those checks stay separat
 
 Run the evaluation again after a change that can affect retrieval or answer quality.
 
-[Current evaluation results](/docs/evaluate/recorded-evaluation-results) records the latest completed run.
-
 ## The versioned evaluation dataset
 
-The project includes an example dataset at `evaluation/datasets/baseline.json`. Its ID is
+The project includes an example dataset at `evaluation/datasets/example.baseline.json`. Its ID is
 <code>{evaluationDatasetId}</code>, and its version is <code>{evaluationDatasetVersion}</code>. These values identify
-the bundled example, a human-labeled set of 22 cases for The Doc Landscape WordPress index.
+the bundled example, a human-labeled set of 22 cases.
 
-Create your own dataset to evaluate your indexed content and the questions your users ask. Use the example
-to understand the format, then define your own queries, source judgments, and answer expectations. Give your
+Create your own dataset to evaluate your indexed content and the questions your users ask. Your dataset must be saved as `baseline.json`
+and located at `evaluation/datasets/`.
+
+Use the example to understand the format, then define your own queries, source judgments, and answer expectations. Give your
 dataset its own ID and version. [Run the evaluation](/docs/evaluate/run-the-evaluation) explains how to prepare it.
 
-Reports and the human review record the dataset version they used. Both runs in a direct comparison need the same dataset ID and version.
+<Note>Each report and human review records the dataset ID and version for its run. Compare runs that use the same dataset ID and version.</Note>
 
 ### Test-case fields
 
@@ -228,9 +228,7 @@ expecting sufficient evidence: the 14 answerable cases in the bundled example da
 
 Retrieval and answer evaluation runs write JSON and Markdown reports under `data/evaluation/latest/`.
 
-These are local files. Git ignores `/data/`, so the reports aren't included in the repository. See
-[Recorded evaluation reports](/docs/evaluate/recorded-evaluation-results) for a published snapshot on how the
-Python RAG Service performed on The Doc Landscape's WordPress corpus using version <code>{evaluationDatasetVersion}</code> of the bundled example dataset.
+These are local files. Git ignores `/data/`, so the reports aren't included in the repository.
 
 See [Evaluation architecture](/docs/architecture/evaluation-architecture) for how the dataset, commands, and generated
 files fit together.
@@ -248,8 +246,6 @@ files fit together.
 
 - **[Evaluation architecture](/docs/architecture/evaluation-architecture)**: See how the dataset, evaluation
   commands, and result artifacts connect.
-- **[Current evaluation results](/docs/evaluate/recorded-evaluation-results)**: Read the recorded results for this
-  example dataset.
 - **[Known limitations](/docs/reference/known-limitations)**: See the retrieval and answer limitations the evaluation
   has already identified.
 - **[Evaluation framework reference](/docs/reference/evaluation-framework-reference)**: Look up the dataset,

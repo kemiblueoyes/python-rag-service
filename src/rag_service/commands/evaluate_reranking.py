@@ -210,7 +210,10 @@ def main() -> None:
             "a remote Qdrant instance."
         )
 
-    dataset = load_evaluation_dataset(DATASET_PATH)
+    try:
+        dataset = load_evaluation_dataset(DATASET_PATH)
+    except FileNotFoundError as exc:
+        raise SystemExit(str(exc)) from None
 
     embedding_provider = create_embedding_provider(settings)
     vector_store = create_vector_store(settings)

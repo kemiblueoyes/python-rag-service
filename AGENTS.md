@@ -23,11 +23,8 @@ Use this map to start discovery, then search for additional docs and examples re
 | Operations and automation | `fern/docs/pages/operations/`, `automation/n8n/policies/README.md` | `src/rag_service/operations/`, workflow exports and policies in `automation/n8n/` |
 | WordPress integration | `fern/docs/pages/integrate/` | `clients/wordpress/` implementation and tests; `src/rag_service/connectors/wordpress/` for content ingestion |
 | Architecture, decisions, and roadmap | `docs/design/`, `docs/design/adr/`, `fern/docs/pages/architecture/` | Current implementation and tests; distinguish planned behavior from implemented behavior |
-| Evaluation methods and results | `fern/docs/pages/evaluate/`, `docs/evaluation/`, `evaluation/datasets/CHANGELOG.md`, `evaluation/reports/` | `src/rag_service/evaluation/`, evaluation commands, datasets, and saved reports |
+| Evaluation methods and example datasets | `fern/docs/pages/evaluate/`, `docs/evaluation/` | `src/rag_service/evaluation/`, evaluation commands and example datasets |
 | Documentation maintenance and standards | `doc-infrastructure/README.md`, `doc-infrastructure/` | `src/rag_service/commands/documentation/`, `scripts/`, `styles/`, `.vale.ini` |
-
-Recorded evaluation reports describe particular runs. Do not present their results
-as guarantees about the current corpus or configuration.
 
 ## Documentation changes
 

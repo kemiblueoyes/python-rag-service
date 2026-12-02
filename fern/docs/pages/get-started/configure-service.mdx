@@ -10,7 +10,7 @@ components: [component-wordpress-connector, component-retrieval-service, compone
 prerequisites: [Instl]
 next_steps: [IndxWP]
 related_pages: [CnfgRef]
-last_modified: 2026-10-08
+last_modified: 2026-12-02
 audience: [primary]
 ---
 
@@ -86,7 +86,13 @@ For every setting's type, default, and accepted values, see [Configuration refer
     for example `["posts","pages","glossary"]`.
 
     Leave `WORDPRESS_PROFILE` as `default` for a standard WordPress site.
-    `doc_landscape` is an example profile for one live WordPress site. Don't select it for your own site.
+    `default` is the only built-in profile. If an existing configuration uses
+    `WORDPRESS_PROFILE=doc_landscape`, change it to `default` before indexing.
+
+    To add site-specific behavior, create a `WordPressConnectorProfile` and register it
+    under a unique name in `WORDPRESS_PROFILES` in `src/rag_service/profiles/wordpress.py`.
+    Set `WORDPRESS_PROFILE` to that name. Custom profiles can define metadata mappings,
+    document enrichers, preserved block classes, and excluded section headings.
 
     ## Confirm the retrieval settings
 
