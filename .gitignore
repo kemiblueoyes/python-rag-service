@@ -247,3 +247,7 @@ TODO.md
 
 # Local WordPress profile retained outside the supported source tree
 /src/rag_service/profiles/doc_landscape.py
+
+# Local captured WordPress samples; tests use synthetic fixtures.
+/src/rag_service/connectors/wordpress/json-ld-samples/
+/src/rag_service/connectors/wordpress/wp_json_api.json/

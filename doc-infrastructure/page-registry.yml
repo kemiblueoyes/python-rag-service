@@ -97,9 +97,6 @@ pages:
   - id: RNSimplifiedEvalAutomtnSetup
     content_type: release_note
 
-  - id: RecEvRes
-    content_type: eval_results
-
   - id: RnEv
     content_type: how_to
 

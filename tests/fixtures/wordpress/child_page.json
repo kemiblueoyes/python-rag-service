@@ -1,0 +1,53 @@
+[
+  {
+    "id": 4202,
+    "date_gmt": "2025-01-10T09:00:00",
+    "modified_gmt": "2025-02-12T10:30:00",
+    "slug": "aurora-station",
+    "status": "publish",
+    "type": "page",
+    "link": "https://docs.example.test/guides/aurora-station/",
+    "title": {
+      "rendered": "Aurora station guide"
+    },
+    "content": {
+      "rendered": "<h2 id=\"setup\">Station setup</h2>\n<p>The fictional Aurora station records garden temperatures.</p>\n<h3 id=\"sensors\">Sensors</h3>\n<p>Connect each sensor before starting a reading.</p>\n<h4 id=\"calibration\">Calibration</h4>\n<p>Compare readings with the reference sensor.</p>\n<figure class=\"wp-block-table\"><table><thead><tr><th>Sensor</th><th>Interval</th></tr></thead><tbody><tr><td>Garden</td><td>10 minutes</td></tr><tr><td>Greenhouse</td><td>5 minutes</td></tr></tbody></table></figure>\n<h2 id=\"maintenance\">Maintenance</h2>\n<p>Inspect the station monthly and record any repairs.</p>\n<ul><li>Clean the housing.</li><li>Check the battery.</li></ul>",
+      "protected": false
+    },
+    "excerpt": {
+      "rendered": "<p>Set up a fictional garden station.</p>",
+      "protected": false
+    },
+    "author": 17,
+    "featured_media": 0,
+    "parent": 4200,
+    "menu_order": 2,
+    "meta": {},
+    "yoast_head_json": {
+      "description": "Set up and maintain the fictional Aurora station.",
+      "schema": {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "TechArticle",
+            "@id": "https://docs.example.test/guides/aurora-station/#article",
+            "headline": "Aurora station guide",
+            "wordCount": 42,
+            "inLanguage": "en-US",
+            "audience": [
+              {
+                "@type": "Audience",
+                "audienceType": "Station operators"
+              }
+            ]
+          },
+          {
+            "@type": "WebPage",
+            "@id": "https://docs.example.test/guides/aurora-station/",
+            "inLanguage": "en-US"
+          }
+        ]
+      }
+    }
+  }
+]

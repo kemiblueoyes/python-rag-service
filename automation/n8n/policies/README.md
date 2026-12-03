@@ -8,7 +8,7 @@ The RAG Indexing workflow reads two working files from this directory:
   as that comparison point
 
 The repository ships templates in `examples/`. Those files record historical
-results for The Doc Landscape dataset `doc-landscape-baseline` version 1.7.
+results for dataset `doc-landscape-baseline` version 1.7.
 They show the expected structure. They are not your approved baseline, and
 the workflow does not load files from `examples/` as the working policy or
 baseline.

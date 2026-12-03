@@ -10,7 +10,7 @@ components: [component-n8n-workflows, component-operations-runner, component-eva
 prerequisites: [OpsRunr, HowN8nWkflw, HowEv, RtrvlEv]
 related_pages: [CnfgRef, EvalRef, KnLmt]
 audience: [primary]
-last_modified: 2026-12-02
+last_modified: 2026-12-03
 ---
 
 Set up the Python RAG Service n8n workflows to schedule WordPress indexing, evaluate
@@ -230,7 +230,7 @@ job record. Create a new key only when you need a replacement job.
 ## Prepare and verify your policy and baseline
 
 The repository ships templates in `automation/n8n/policies/examples/`. Those
-files record historical results for The Doc Landscape dataset. They show the
+files record historical results for example dataset. They show the
 expected structure. They're not your approved baseline.
 
 Copy the templates to the working filenames in `automation/n8n/policies/`, then
@@ -255,7 +255,7 @@ those working copies. Leave the templates in `examples/` unchanged. Don't place
 `example.*` files next to the working files: n8n reads JSON files from that
 directory, and extra files there cause the read to fail.
 
-Copying the templates isn't enough: they still contain The Doc Landscape dataset
+Copying the templates isn't enough: they still contain example dataset
 identity, metrics, and verification records until you replace them.
 
 <Warning>

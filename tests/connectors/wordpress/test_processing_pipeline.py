@@ -10,12 +10,12 @@ from rag_service.processing.pipeline import process_document
 
 FIXTURE_PATH = (
     Path(__file__).parents[3]
-    / "src/rag_service/connectors/wordpress/wp_json_api.json/child_page.json"
+    / "tests/fixtures/wordpress/child_page.json"
 )
 PRESERVE_WORDPRESS_ACCORDION = build_wordpress_block_preserver({"wp-block-accordion"})
 
 
-def test_processes_real_wordpress_fixture_consistently() -> None:
+def test_processes_synthetic_wordpress_fixture_consistently() -> None:
     payload = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     document = map_wordpress_post(WordPressPost.model_validate(payload[0]))
 
@@ -28,6 +28,19 @@ def test_processes_real_wordpress_fixture_consistently() -> None:
         preserve_block=PRESERVE_WORDPRESS_ACCORDION,
     )
 
+    assert document.document_id == "wordpress:page:4202"
+    assert document.metadata["parent_id"] == 4200
+    assert document.metadata["schema_type"] == "TechArticle"
+    assert document.metadata["language"] == "en-US"
+    assert document.metadata["audience"] == ["Station operators"]
+    assert document.metadata["word_count"] == 42
+    assert document.metadata["description"] == (
+        "Set up and maintain the fictional Aurora station."
+    )
+    assert any(
+        chunk.heading_path == ["Station setup", "Sensors", "Calibration"]
+        for chunk in first_run
+    )
     assert first_run
     assert first_run == second_run
     assert [chunk.sequence for chunk in first_run] == list(range(len(first_run)))
