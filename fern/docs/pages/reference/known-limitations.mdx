@@ -8,7 +8,7 @@ lifecycle_status: published
 topics: [topic-limitations]
 components: [component-wordpress-connector, component-indexing-pipeline, component-retrieval-service, component-answer-generation-service, component-public-api, component-evaluation-framework, component-operations-runner, component-n8n-workflows]
 related_pages: [SysArch, RtrvPipe, AnsGenCit]
-last_modified: 2026-12-02
+last_modified: 2026-12-04
 audience: [primary, secondary]
 ---
 
@@ -194,6 +194,18 @@ Human review of generated answers from a single evaluation run doesn't measure c
 
 Create an evaluation dataset with representative queries, source judgments, and answer expectations for your own indexed content.
 See [Run the evaluation](/docs/evaluate/run-the-evaluation) to generate your own reports.
+
+### Content edits can invalidate evaluation judgments
+
+Judgments that specify a chunk ID require an exact match. Even minor wording
+edits can change that ID after reindexing, leaving previously judged results
+unjudged. The evaluator doesn't automatically refresh those references. Incomplete
+precision coverage makes the included n8n quality check stop with `needs_review`.
+
+Review changed chunks against their questions before updating source references.
+See
+[Content edits can make judgments stale](/docs/evaluate/retrieval-evaluation#content-edits-can-make-judgments-stale)
+for recovery steps and matching tradeoffs.
 
 ## Related pages
 

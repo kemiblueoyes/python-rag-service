@@ -10,13 +10,27 @@ components: [component-n8n-workflows, component-operations-runner, component-eva
 prerequisites: [OpsRunr, HowN8nWkflw, HowEv, RtrvlEv]
 related_pages: [CnfgRef, EvalRef, KnLmt]
 audience: [primary]
-last_modified: 2026-12-03
+last_modified: 2026-12-04
 ---
 
 Set up the Python RAG Service n8n workflows to schedule WordPress indexing, evaluate
 retrieval after content changes, and report failures. This guide uses Docker Desktop
 for n8n and an operations runner on the same computer. Keep the runner available
 while n8n submits jobs and checks their status.
+
+<div class="card-video">
+    <video
+        src="../../assets/video/n8n-rag-index-eval-workflow.mov"
+        poster="../../assets/images/n8n-rag-indexing-thumb.png"
+        width="854"
+        height="480"
+        autoPlay
+        loop
+        playsInline
+        muted
+    >
+    </video>
+</div>
 
 For the sequence, quality decisions, and routing rules, read
 [How the n8n workflow works](/docs/operations/how-n8n-workflow-works).

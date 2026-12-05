@@ -9,11 +9,24 @@ topics: [topic-integration, topic-api, topic-authentication]
 components: [component-wordpress-client, component-public-api]
 prerequisites: [Auth, IndxWP]
 related_pages: [IntApp, Errs, SrchDoc, GenAns]
-last_modified: 2026-10-10
+last_modified: 2026-12-04
 audience: [primary]
 ---
 
 Use the included WordPress client to let visitors search indexed documentation and request answers grounded in that content.
+
+<div style={{ display: 'flex', gap: '16px', alignItems: 'flex-start' }}>
+  <div style={{ flex: 1 }}>
+    <Frame caption="Search">
+      <img src="../../assets/images/wp-client-search.png" alt="Search" />
+    </Frame>
+  </div>
+  <div style={{ flex: 1 }}>
+    <Frame caption="Generate answer">
+      <img src="../../assets/images/wp-client-generate-answer.png" alt="Generate answer" />
+    </Frame>
+  </div>
+</div>
 
 The visitor's browser sends Search and Ask requests to WordPress. The plugin calls the Python RAG Service from PHP,
 keeping the service URL and API key on the server.

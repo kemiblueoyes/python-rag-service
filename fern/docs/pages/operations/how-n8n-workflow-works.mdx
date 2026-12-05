@@ -11,7 +11,7 @@ prerequisites: [OpsOvrvw]
 next_steps: [StUpN8nWkflw]
 related_pages: [OpsRunr, RtrvlEv, KnLmt]
 audience: [secondary]
-last_modified: 2026-12-03
+last_modified: 2026-12-04
 ---
 
 The optional n8n workflow keeps WordPress content indexed and checks retrieval
@@ -273,6 +273,13 @@ A score below the required minimum doesn't by itself qualify for Jira reporting.
 The Jira route requires an excessive decline from the approved baseline or a
 newly failed test case. Likewise, `needs_review` stops execution for attention
 without claiming that retrieval has regressed.
+
+Content edits can change chunk IDs and leave dataset judgments stale, including
+after minor wording changes. If the reason is `incomplete_precision_coverage`,
+inspect the report's unjudged results and review the source references before
+rerunning evaluation. Keep the precision-coverage requirement enabled while you
+review the judgments. Follow
+[Refresh stale source references](/docs/evaluate/retrieval-evaluation#refresh-stale-source-references).
 
 ## How regressions reach Jira
 

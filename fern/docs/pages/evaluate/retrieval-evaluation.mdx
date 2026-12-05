@@ -8,7 +8,7 @@ lifecycle_status: published
 topics: [topic-retrieval-evaluation, topic-support-detection]
 components: [component-evaluation-framework, component-retrieval-service]
 related_pages: [RtrvPipe, EvArch, KnLmt, HowEv, EvalRef]
-last_modified: 2026-12-02
+last_modified: 2026-12-04
 audience: [secondary]
 ---
 
@@ -39,6 +39,78 @@ A source with `chunk_id` set matches a returned chunk when the chunk IDs are equ
 `null` matches when the document ID and heading path are both equal. Returned chunks are evaluated in rank order.
 Each relevant source counts once. After it has been matched, later chunks must match another relevant source to
 count as relevant. A supporting match counts as relevant. It doesn't count as a primary hit.
+
+## Content edits can make judgments stale
+
+Source judgments that specify `chunk_id` apply to an exact chunk revision. The
+chunk ID depends on the document ID, heading path, processed text, and chunk ID
+format version. An edit that changes the processed text changes the ID, including
+a contraction or typo correction.
+After reindexing, the evaluator can't match that chunk to its old judgment unless
+another source entry matches it. This affects both relevant and nonrelevant sources.
+
+Temporary published edits have the same effect while their revised chunks are in
+the index. Reverting and reindexing restores the match only if processing produces
+the original chunk ID again.
+
+The evaluator doesn't transfer judgments to edited chunks or decide whether a
+wording change preserves relevance. Updating stale source references currently
+requires manual review. For an answerable test case, one unjudged result makes
+`precision_at_k` `null`. The evaluator excludes that case from
+`mean_precision_at_k`, so the reported mean can increase even when retrieval
+hasn't improved.
+
+With the included n8n quality policy, incomplete precision coverage produces
+`needs_review` with reason `incomplete_precision_coverage`. The evaluation job can
+still succeed: it produced a report, but the quality check needs complete judgments.
+
+### Refresh stale source references
+
+Start with a completed evaluation report and the dataset used for that report.
+Keep the earlier report, if available, so you can compare the judged text with
+the current text. The operations runner uses
+`evaluation/datasets/baseline.json`.
+
+1. In the JSON report's `cases` array, find answerable cases with
+   `expected_empty: false` and `evaluation.unjudged_retrieved_count` greater
+   than zero. Match each report's `case_id` to the dataset case's `id`. Compare
+   `retrieved_results` with that case's `retrieval.relevant_sources` and
+   `retrieval.nonrelevant_sources`.
+2. Locate the previously judged source by document ID and heading path. Compare
+   the current text with the earlier report when available. Review its relevance
+   to each affected question even if you no longer have the earlier text. A matching heading alone doesn't establish relevance.
+3. If the judgment still applies, replace its `chunk_id` in `relevant_sources` or
+   `nonrelevant_sources`. Otherwise, revise the judgment and any affected role or
+   answer expectations. If the result has no corresponding source entry, judge
+   it and add a source entry to the appropriate list. Review each affected case,
+   even when several cases use
+   the same changed chunk.
+4. Increment the dataset's top-level `version` and
+   [run a fresh evaluation](/docs/evaluate/run-the-evaluation). In the report's
+   `summary`, confirm that `precision_evaluable_cases` equals `answerable_cases`,
+   then inspect failures
+   and metrics. Additional unjudged results need review too.
+5. If you use n8n, review the updated dataset and results before replacing the
+   approved baseline. A new dataset version doesn't match the old baseline.
+   Follow [Prepare your approved baseline](/docs/operations/set-up-n8n-workflow#prepare-your-approved-baseline).
+
+If indexing already succeeded, rerunning the entire n8n workflow can skip
+evaluation because content hasn't changed. Use
+[Run evaluation when indexing finds no changes](/docs/operations/set-up-n8n-workflow#run-evaluation-when-indexing-finds-no-changes).
+
+### Match by document and heading instead
+
+You can omit `chunk_id` or set it to `null` to match by `document_id` and
+`heading_path`. Wording edits then retain the match when those fields stay the
+same. This also lets substantially changed content inherit a judgment without
+review, and several chunks can share a heading path. Each relevant source still
+counts only once, so heading matching doesn't make every chunk in that section
+relevant. Heading changes can also invalidate the match.
+
+Use this option only when the judgment intentionally applies to the section
+across revisions. When you change the matching method, increment the dataset version and review
+the results. The n8n retrieval quality policy also requires an approved-baseline
+review before comparing the new dataset version.
 
 ## Answerable and expected-empty cases
 

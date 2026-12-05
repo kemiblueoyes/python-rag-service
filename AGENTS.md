@@ -28,9 +28,15 @@ Use this map to start discovery, then search for additional docs and examples re
 
 ## Documentation changes
 
-- Read `doc-infrastructure/README.md` before authoring or restructuring published docs. It describes setup, page creation, metadata, generation, and validation.
-- Follow `doc-infrastructure/content-model.yml`, the applicable template in
-  `doc-infrastructure/templates/`, and the style, technical accuracty, terminology, and Fern platform guides in that directory.
+- Before editing documentation content, including small updates, review and apply:
+  - `doc-infrastructure/technical-accuracy-rules.md`
+  - `doc-infrastructure/style-guide.md`
+  - `doc-infrastructure/fern-platform-rules.md`
+  - `doc-infrastructure/terminology.md`
+- Before authoring a new page or restructuring published docs, also read
+  `doc-infrastructure/README.md` for setup, page creation, metadata, generation,
+  and validation. Follow `doc-infrastructure/content-model.yml` and the
+  applicable template in `doc-infrastructure/templates/`.
 - Fern creates the page H1: start MDX bodies at H2. Use published site paths for
   inter-page MDX links. Keep page IDs stable and update navigation and affected
   links when moving a page.
