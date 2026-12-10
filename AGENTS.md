@@ -25,6 +25,9 @@ Use this map to start discovery, then search for additional docs and examples re
 | Architecture, decisions, and roadmap | `docs/design/`, `docs/design/adr/`, `fern/docs/pages/architecture/` | Current implementation and tests; distinguish planned behavior from implemented behavior |
 | Evaluation methods and example datasets | `fern/docs/pages/evaluate/`, `docs/evaluation/` | `src/rag_service/evaluation/`, evaluation commands and example datasets |
 | Documentation maintenance and standards | `doc-infrastructure/README.md`, `doc-infrastructure/` | `src/rag_service/commands/documentation/`, `scripts/`, `styles/`, `.vale.ini` |
+| Documentation infrastructure change history | `doc-infrastructure/CHANGELOG.md` | Files under `doc-infrastructure/` and the tooling they describe |
+| Glossary, terminology, and accepted vocabulary | `docs/data/glossary.yml` (including its header comment), `doc-infrastructure/terminology.md`, `styles/config/vocabularies/RAGService/manual-accept.txt` | Current implementation, established terminology, documentation usage, and published glossary terms  |
+| Agent instructions and skills | `AGENTS.md`, `.agents/skills/` | Repository structure, implementation, documentation standards, commands, and workflow behavior |
 
 ## Documentation changes
 
@@ -41,6 +44,7 @@ Use this map to start discovery, then search for additional docs and examples re
   inter-page MDX links. Keep page IDs stable and update navigation and affected
   links when moving a page.
 - Check behavior claims against the implementation. For an audit-only request, report mismatches without changing  docs or regenerating outputs. Cite both the documentation and the implementation evidence, and state coverage limits.
+- When you change standards, templates, scripts, skills, or validation under `doc-infrastructure/`, add a dated entry to `doc-infrastructure/CHANGELOG.md`, newest first.
 
 ## Generated files
 
