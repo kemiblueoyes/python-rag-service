@@ -9,7 +9,7 @@ topics: [topic-evaluation]
 components: [component-evaluation-framework]
 next_steps: [RtrvlEv, AnsEv, RnEv, EvalRef]
 related_pages: [EvArch, KnLmt]
-last_modified: 2026-12-02
+last_modified: 2026-12-10
 audience: [secondary]
 ---
 
@@ -129,15 +129,7 @@ Both kinds check that retrieval returns no chunks when the indexed content doesn
 
 Each category identifies the behavior the case tests.
 
-| Category | Role in the bundled example dataset |
-| --- | --- |
-| `exact_answer` | A question about a specific documented point. Includes 8 answerable cases. |
-| `synonym` | A question that tests meaning-based retrieval. `synonym-001` asks how search recognizes differently worded questions. Its primary sources cover embeddings and semantic search. |
-| `ambiguous` | A question open to more than one interpretation. `context-001` asks how important context is in documentation. |
-| `confusable` | A question with a nearby subject that could be mistaken for the intended one. `documentation-engineering-001` asks what a documentation engineer does. `cms-selection-001` asks how to choose a content management system (CMS) for documentation. |
-| `multi_section` | A question requiring more than one primary section. `multi-section-001` names three retrieval-failure mechanisms and lists a primary source for each. |
-| `updated_content` | A question about revised documents in the current index. `updated-content-001` targets indexed content from a revised source document. |
-| `unanswerable` | An expected-empty case where the indexed documentation doesn't contain an answer. |
+<Markdown src="/docs/snippets/case-categories.mdx" />
 
 ## Retrieval evaluation and answer evaluation
 

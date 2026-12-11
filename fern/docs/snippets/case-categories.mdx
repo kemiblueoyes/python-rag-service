@@ -1,0 +1,9 @@
+| Category | Description |
+| --- | --- |
+| `exact_answer` | A query about a specific fact stated in the documentation. Includes 8 answerable cases. |
+| `synonym` | A query whose wording can differ from the relevant content. For example, “How do I stop my subscription?” should retrieve instructions titled “Cancel your plan.” |
+| `ambiguous` | A query with more than one plausible meaning. For example, “How do I add a user?” could mean inviting a teammate or creating a customer account. Without more context, either interpretation is possible. |
+| `confusable` | A query that can retrieve content about a related but different subject because the topics share similar wording. For example, “How do I choose a CMS for documentation?” should retrieve guidance on documentation requirements rather than general advice on choosing a website platform. |
+| `multi_section` | A query whose complete answer requires information from multiple sections. For example, “How do I export my data, and what won’t be included?” needs both the export procedure and its limitations. |
+| `updated_content` | A query whose answer depends on a documented change. For example, if a file-size limit increased from 10 MB to 25 MB, “How large can an uploaded file be?” should retrieve the revised limit. |
+| `unanswerable` | An expected-empty case where the indexed documentation doesn't contain an answer. |

@@ -97,6 +97,27 @@ draft in one pass unless staged review is requested. Publication-ready entries
 also require production validation. It does not invent release versions or
 assume that merged code has been deployed.
 
+### Agentic documentation workflow
+
+These skills support the documentation workflow for a merged product pull
+request. Each one states its own inputs, outputs, and stopping point. They are
+separate from the manual skills above.
+
+- [wf-docs-impact](../.agents/skills/wf-docs-impact/SKILL.md) reports whether
+  documentation or a release note is needed. It does not edit files.
+- [wf-release-note](../.agents/skills/wf-release-note/SKILL.md) drafts one
+  release note, or records that no note is needed.
+- [wf-docs-scaffold](../.agents/skills/wf-docs-scaffold/SKILL.md) creates stubs
+  and navigation for approved new pages, then stops.
+- [wf-docs-author](../.agents/skills/wf-docs-author/SKILL.md) updates existing
+  documentation, outlines a stub, or drafts a page. Run one mode at a time.
+- [wf-docs-review](../.agents/skills/wf-docs-review/SKILL.md) reviews the
+  affected documentation, including files that are not MDX pages. It does not
+  edit files.
+
+Provenance for the workflow skills is recorded in
+[ATTRIBUTIONS.md](agentic-workflow/ATTRIBUTIONS.md).
+
 ### Use a prompt for a narrower task
 
 The [prompts directory](prompts/) provides helpers without the skills' staged

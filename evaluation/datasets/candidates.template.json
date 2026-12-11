@@ -1,0 +1,39 @@
+{
+  "dataset_id": "your-dataset-id",
+  "version": "1.0",
+  "description": "Evaluation dataset for your indexed documentation.",
+  "cases": [
+    {
+      "id": "exact-answer-001",
+      "category": "exact_answer",
+      "query": "Replace with a realistic question supported by your content.",
+      "filters": {},
+      "retrieval": {
+        "relevant_sources": [
+          {"chunk_id": "REPLACE_WITH_REAL_CHUNK_ID", "role": "primary"}
+        ],
+        "nonrelevant_sources": [],
+        "expect_empty": false
+      },
+      "answer": {
+        "expected_sufficient_evidence": true,
+        "required_points": ["Replace with a fact that the identified source supports."]
+      }
+    },
+    {
+      "id": "unanswerable-001",
+      "category": "unanswerable",
+      "query": "Replace with a plausible question that your indexed content cannot answer.",
+      "filters": {},
+      "retrieval": {
+        "relevant_sources": [],
+        "nonrelevant_sources": [],
+        "expect_empty": true
+      },
+      "answer": {
+        "expected_sufficient_evidence": false,
+        "required_points": []
+      }
+    }
+  ]
+}

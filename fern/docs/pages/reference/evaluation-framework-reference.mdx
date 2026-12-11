@@ -8,7 +8,7 @@ lifecycle_status: published
 topics: [topic-evaluation]
 components: [component-evaluation-framework]
 related_pages: [EvArch, HowEv, RtrvlEv, AnsEv]
-last_modified: 2026-12-02
+last_modified: 2026-12-10
 audience: [secondary]
 ---
 
@@ -174,15 +174,7 @@ Citation comparison uses `chunk_id` only. A relevant source with `chunk_id` `nul
 `category` accepts these values. The label doesn't set `expect_empty`. Only `multi_section` changes a success rule:
 retrieval success for that category requires every primary source. [Retrieval evaluation](/docs/evaluate/retrieval-evaluation) defines the rule.
 
-| Value | What the label means |
-| --- | --- |
-| `exact_answer` | The query targets a specific documented point. |
-| `synonym` | The query is a meaning-based match, and its wording can differ from the source. |
-| `ambiguous` | The query has more than one plausible reading. |
-| `confusable` | A nearby subject is easy to mix up with the right source. |
-| `multi_section` | The query depends on more than one primary source. |
-| `updated_content` | The expected sources come from revised content in the current index. |
-| `unanswerable` | An expected-empty case. The indexed documentation doesn't contain an answer. |
+<Markdown src="/docs/snippets/case-categories.mdx" />
 
 ## Report and review metadata
 
