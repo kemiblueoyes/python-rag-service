@@ -599,6 +599,7 @@ page_relationships:
       - Include only direct dependencies.
       - Do not include merely helpful background reading.
       - A prerequisite can apply to any content type.
+      - Keep prerequisites consistent with the destinations in the Prerequisites section.
 
   next_steps:
     description: >
@@ -609,6 +610,7 @@ page_relationships:
       from the current page to another page.
     rules:
       - Select intentional progressions, not navigation order.
+      - Keep next_steps consistent with the tasks and destinations in the Next steps section.
       - Do not include pages that only provide additional context.
       - Multiple paths are acceptable when each is useful.
       - Do not assume the relationship is reciprocal.
@@ -624,10 +626,17 @@ page_relationships:
       it expands on, complements, or provides context for
       something meaningfully covered in the current page.
     rules:
-      - Select pages based on their relationship to the current page.
-      - Sharing a topic or component is insufficient by itself.
+      - Select pages that provide useful additional context or
+        support related tasks.
+      - Exclude pages already linked in the body.
+      - Keep related_pages consistent with the destinations in
+        the Related pages section.
+      - An inline link or shared topic or component does not
+        by itself establish a page relationship.
       - Prefer prerequisites or next_steps when those relationships
         describe the connection more precisely.
       - Do not automatically create reciprocal relationships.
-      - Prefer a small curated set, ideally two to four pages.
+      - Prefer a curated set of up to four pages.
       - Do not add pages solely to reach a target count.
+      - Omit related_pages and the Related pages section when
+        no qualifying pages exist.

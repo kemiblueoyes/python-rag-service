@@ -10,7 +10,7 @@ Read-only. Standard library only. Writes nothing.
 
 Only checks claims that have a definite answer:
 
-  commands   `npm run x`, `make x`, `./scripts/x` in a fenced block, against the
+  commands   `uv run x`, `fern x`, `./scripts/x` in a fenced block, against the
              scripts, targets and files that actually exist
   links      relative Markdown links and images, against the filesystem
   paths      backticked paths, against the filesystem (opt-in, --check-paths)

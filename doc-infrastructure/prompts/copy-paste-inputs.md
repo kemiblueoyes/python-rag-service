@@ -8,7 +8,7 @@ author-doc-page.md inputs:
 - `components`: []
 - `prerequisites`: []
 - `next_steps`: []
-- `related_pages`: []
+- Optional `related_pages` (registered IDs for complementary reading only, excluding pages linked elsewhere). Omit the field and **Related pages** section if none qualify.
 - `lifecycle_status`: draft
 - `audience`: []
 - contextual sources (as needed):

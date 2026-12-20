@@ -1,45 +1,114 @@
 ---
 id: <release-note-id>
-title: <release-note-title>
-subtitle: <briefly summarize the change and its user impact>
+title: <short sentence-case title naming the change>
+subtitle: <one-sentence statement of the change's impact on readers>
 description: <one-sentence summary of the release note for search, navigation, and retrieval>
 content_type: release_note
 lifecycle_status: draft
 topics: [<controlled-topic>]
 components: [<controlled-component>]
 tags: [<release-note-tag>]
-version: <rag-service-app-version> (optional; only needed when change is specific to a version)
-related_pages: [<stable-page-id>]
+version: <rag-service-app-version> # Omit unless the change is version-specific.
+related_pages: [<stable-page-id>] # Optional. Omit if no complementary pages qualify.
 last_modified: <generated>
 audience: [<controlled-audience>]
 ---
 
-Briefly summarize what changed and why it matters to users.
+{/*
+Authoring instructions for writers and agents
 
-## What's changed
+Replace all placeholders and remove all template comments before publishing.
+Keep the subtitle focused on user impact.
 
-Describe the change in enough detail for readers to understand the new behavior,
-feature, fix, or improvement.
+For a single change, start with the change description. Omit the introductory
+summary and the "What's changed" heading. Use H2 for optional sections.
 
-## Breaking changes (optional)
+For multiple changes, give each change a descriptive H2. Place its description,
+See link, and any applicable optional sections together. Use H3 for
+"Action required" and "Known limitations" under the change they apply to.
 
-Include this section only when the change breaks existing behavior, compatibility,
-requests, responses, configuration, or integrations.
+Include optional sections only where needed. When both apply, place
+"Action required" before "Known limitations".
 
-## Upgrade or migration (optional)
+See fern/docs/pages/changelog/2026-11-27.mdx as example.
 
-Include this section only when readers need to take action to adopt the change
-or keep an existing integration working.
+Choose one pattern per change. The examples illustrate wording only.
 
-## Known limitations (optional)
+- New feature (2–4 sentences). Explain what users can do and why it helps.
+  Example: You can generate a draft evaluation dataset from candidate cases
+  and a local chunk file. The command fills in source metadata automatically,
+  so you don’t have to copy it for each case. Your baseline stays unchanged.
 
-Include this section only when there are relevant unresolved issues, limitations,
-or temporary workarounds associated with this change.
+- Updated feature (1–3 sentences). Describe the new behavior and its effect.
+  Include the previous behavior when it helps users understand the difference.
+  Example: Search now matches keywords as well as meaning. Previously, search
+  relied on semantic similarity alone.
 
-## Related documentation
+- Bug fix (1–2 sentences). Identify the symptom, when it occurred, and what
+  users can expect now. A single sentence can cover all three.
+  Example: Search no longer returns duplicate chunks when both keyword and
+  semantic search find the same chunk.
 
-Display in the following format:
+Aim for fewer than 100 words per change. Verify claims against the release.
+Include exact names, values, or error messages when they help users recognize
+the change. Leave procedures, command examples, option lists, validation rules,
+and implementation details in the product docs.
 
-**[Page title](/#)**: In one short sentence, explain why this page is useful in relation to the change.
+Whenever a new or updated page provides more information about a change,
+include a See link immediately after the change description. Link to the most useful section.
 
-Display as a bullet list if there are more than one.
+- New page planned for a feature: Keep the exact placeholder below in the draft.
+  See [Page or section title](/docs/replace-with-verified-path).
+- Existing page scheduled for an update: Use its verified title and
+  published path. If the target section is new, link to the page until you
+  can verify the section anchor.
+- No further documentation needed: Omit the See line for that change.
+  If documentation is needed but unplanned, flag the gap to the writer
+  outside the release note.
+
+Before publishing, confirm that each destination explains the change.
+Replace each inline placeholder with the verified title and published path.
+Keep placeholders out of frontmatter. Never invent a path, anchor, or ID.
+*/}
+
+[Describe the change and its effect on users.]
+
+See [Page or section title](/docs/replace-with-verified-path).
+
+{/*
+The following instructions apply to Action required and Known limitations only.
+Keep only the sections that apply to this change.
+For a single change, retain the H2 headings.
+For multiple changes, change these headings to H3 and nest them
+under the relevant change.
+
+For a breaking change, identify the compatibility impact in the opening
+paragraph so readers see it immediately. Avoid repeating it below.
+*/}
+
+## Action required
+
+[For breaking changes, upgrades, and migrations. State who must act, what they
+must change, and any deadline or consequence. Omit this section if users can continue
+their existing workflow unchanged.]
+
+See [Upgrade or migration guide](/docs/replace-with-verified-path).
+
+## Known limitations
+
+[Describe an unresolved limitation only if it affects adoption or use.
+Include a brief workaround or link to one when available.]
+
+## Related pages
+
+{/*
+Use this optional H2 once at the end of the release note, after all changes.
+A See link already covers its destination.
+Reserve `related_pages` and the **Related pages** section for complementary
+reading. Exclude pages linked elsewhere on the page, including links to
+individual sections, prerequisites, and next steps. List the same destinations
+in both places, using registered IDs in frontmatter and published paths in
+the section. Omit both when no pages qualify.
+*/}
+
+- [Page title](/docs/replace-with-verified-path)

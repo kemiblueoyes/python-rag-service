@@ -1,0 +1,256 @@
+---
+id: CrtEvalDs
+title: Create an evaluation dataset
+subtitle: Build a draft from local chunks and check each test case before you install the dataset.
+description: Prepare candidate cases from local chunks, generate a draft, and review it before installing the dataset for retrieval and answer evaluation.
+content_type: how_to
+lifecycle_status: published
+topics: [topic-evaluation]
+components: [component-evaluation-framework]
+prerequisites: [IndxWP]
+next_steps: [RnEv]
+audience: [secondary]
+last_modified: 2026-12-20
+---
+
+An evaluation dataset records what you expect retrieval and answer generation to do for each query.
+Start with candidate cases for your own documentation. The `create_evaluation_dataset` command
+(`rag_service.commands.create_evaluation_dataset`) fills in source details from local chunks and
+saves a separate draft. You decide whether each case reflects the evidence before you replace your
+working dataset.
+
+## Prerequisites
+
+- Run the commands from the repository root with `uv` and the project dependencies installed.
+- **[Index WordPress content](/docs/index-content/index-wordpress-content)** builds the index and
+  saves the retrieval-ready chunks you need to identify sources.
+
+<Steps toc={true}>
+## Select retrieval-ready chunks that match your index
+
+Find the chunk file from the indexing run you want to evaluate. The `create_evaluation_dataset`
+command defaults to `data/wordpress-chunks.json`. If you use a different lexical corpus, check
+`LEXICAL_CORPUS_PATH` and pass the matching file with `--chunks`.
+
+Compare document IDs, headings, and text from recently changed pages with the content you indexed.
+If you can't trace the file to that index, resolve the mismatch before you choose sources.
+The `create_evaluation_dataset` command reads local files and can't check whether Qdrant contains
+the same chunks.
+
+## Choose how to prepare candidate cases
+
+Write the cases yourself or use the dataset skill to propose them. Both approaches follow the same
+[candidate input requirements](/docs/reference/evaluation-framework-reference#candidate-input-requirements).
+The completed dataset in `evaluation/datasets/example.baseline.json` includes source details that
+the `create_evaluation_dataset` command rejects in candidate files.
+
+### Write cases manually from the candidate template
+
+Make a working copy. If the destination already exists, choose another filename to keep your work.
+
+```bash
+mkdir -p data/evaluation
+cp -i evaluation/datasets/candidates.template.json data/evaluation/candidates.json
+```
+
+Set a nonblank `dataset_id` and `version`. Replace both sample queries and their expectations
+with cases from your documentation. Give each case a unique, nonblank `id`. Replace
+`REPLACE_WITH_REAL_CHUNK_ID` with an actual chunk ID. Remove any sample case you can't justify.
+Keep at least one case.
+
+### Draft cases with the create-evaluation-dataset skill
+
+Give the `create-evaluation-dataset` skill the chunk file, user questions, priority topics,
+filters, and desired number of cases. Ask it to identify uncertain judgments and sections it
+didn't inspect.
+
+The skill saves candidates and runs the `create_evaluation_dataset` command to build a draft. Keep both paths. Use the
+following steps to check the proposed cases. If you accept them unchanged, skip the build and
+verify the source metadata in the draft the skill produced.
+
+## Choose representative queries, categories, and filters
+
+Write each `query` in the words a reader would use. Choose a `category` that captures what
+makes the query useful. For example, if the guide calls a feature “export” and readers ask
+how to download a copy, use `synonym`. See [Test-case categories](/docs/evaluate/how-evaluation-works#test-case-categories)
+for the full set.
+
+Leave `filters` as `{}` to search the whole index. To limit the search, use `document_id`,
+`source`, `source_id`, or `content_type`. Supply a nonblank string or a nonempty array of
+nonblank strings. Check the values against chunk metadata. A draft can pass validation even
+when retrieval rejects a filter name.
+
+## Identify primary, supporting, and nonrelevant chunks
+
+Read the chunks that match the filters and compare them with nearby sections. Judge relevance
+independently of the current search rankings.
+
+- In `relevant_sources`, mark each chunk that supplies part of the answer as `primary`.
+  Include every section needed for a multi-section answer.
+- Mark useful context as `supporting`. For example, a definition of an export format might
+  help a reader understand the download instructions.
+- In `nonrelevant_sources`, list only chunks you checked and ruled out, such as instructions
+  for downloading a different product.
+
+Copy the exact `chunk_id` for each source. Only relevant sources accept a `role`, which
+defaults to `primary`. Omit document IDs, titles, and heading paths. List each chunk once
+per case and keep the two lists separate.
+
+Retrieval evaluation checks up to five chunks per query. A `multi_section` case passes only
+if retrieval returns every primary chunk. If a question needs six primary chunks, the case
+can't pass at the current [evaluation depth](/docs/evaluate/retrieval-evaluation#evaluation-depth).
+Consider splitting it into smaller questions that each make sense on their own.
+
+If users need the complete answer in one response, keep all the necessary chunks marked as
+`primary`. To test a higher limit, change `EVALUATION_DEPTH = 5` to the same higher value
+in both files so retrieval and answer evaluation request the same number of chunks.
+
+- `src/rag_service/commands/evaluate_retrieval.py`
+- `src/rag_service/commands/evaluate_answers.py`
+
+Choose a limit at least as high as the number of primary chunks. A higher limit can change
+the scores. Compare runs at the same depth and reassess any retrieval quality baseline
+you established at the old depth.
+
+## Decide when retrieval should return no results
+
+Set `expect_empty` to `true` only when you've checked the available documentation within the
+filters and found no relevant source. Leave `relevant_sources` empty for that case.
+If you haven't searched enough to decide, set the case aside for review.
+
+When you expect results, set `expect_empty` to `false` and include at least one primary source.
+
+## Judge whether the evidence supports an answer
+
+Every candidate needs an `answer` object. Set `expected_sufficient_evidence` to `true` when
+the sources together support a complete answer. Otherwise, set it to `false`.
+
+For example, a guide might explain how to download an export but omit when the download
+link expires. For a query asking both questions, expect the guide in retrieval and mark the
+evidence as insufficient. If you expect no results, the evidence must also be insufficient.
+
+## Specify the required points for each supported answer
+
+For sufficient evidence, add at least one nonblank statement to `answer.required_points`.
+Trace each statement to the source text. For example, if the guide says the download link
+expires after 24 hours, include that time limit when the query asks about expiration.
+
+For insufficient evidence, use an empty array. The answer report carries these points forward
+for human review. The automated checks don't grade whether the answer covers each fact.
+
+## Run the dataset creation command to generate a draft
+
+Save your candidates and pass their path with `--candidates`. This example shows both optional
+paths with their default values.
+
+```bash
+uv run python -m rag_service.commands.create_evaluation_dataset \
+  --candidates data/evaluation/candidates.json \
+  --chunks data/wordpress-chunks.json \
+  --output data/evaluation/dataset-draft.json
+```
+
+On success, the command reports the number of cases and the draft path. Compare the count
+with your candidates and open the file at that path.
+
+### Fix candidate and chunk validation errors
+
+If the command reports a validation error, check the corresponding input file. When the error
+includes a case ID or field location, use it to find the affected entry.
+
+**Chunk file (`--chunks`)**
+
+| Problem | How to fix it |
+| --- | --- |
+| The chunk file is empty or contains duplicate chunk IDs. | Confirm that you selected the correct file from the indexing run. It must contain at least one chunk, and each chunk must have a unique ID. |
+| A chunk is missing required fields or contains invalid data. | Check the field named in the error. Confirm that you're using the retrieval-ready chunk file from the indexing pipeline. |
+
+**Candidate file (`--candidates`)**
+
+| Problem | How to fix it |
+| --- | --- |
+| The dataset ID or version is blank. | Provide nonblank values for `dataset_id` and `version`. |
+| The dataset contains no cases. | Add at least one test case to `cases`. |
+| A case ID or query is blank, or multiple cases share an ID. | Fill in `id` and `query` for each case. Use a different ID for each case. |
+| A chunk ID is missing or unknown. | Copy the exact `chunk_id` from the chunk file you supplied. Replace any template placeholders. |
+| A source contains unexpected fields. | Remove `document_id`, `title`, and `heading_path`. The command supplies these values. Only relevant sources accept an optional `role`. |
+| Retrieval expectations are inconsistent. | If `expect_empty` is `true`, leave `relevant_sources` empty. Otherwise, include at least one primary source. Remove duplicate or conflicting source judgments. |
+| An answer expectation is missing. | Provide an `answer` object with `expected_sufficient_evidence` for every case. |
+| Required answer points are missing or invalid. | If you expect sufficient evidence, include at least one entry in `required_points` and make sure every entry contains nonblank text. Otherwise, use an empty array. |
+| A case expects both an empty retrieval result and sufficient evidence. | Check the intended outcome. If retrieval should return no chunks, set `expected_sufficient_evidence` to `false`. |
+
+See [Candidate input requirements](/docs/reference/evaluation-framework-reference#candidate-input-requirements)
+for the complete candidate field requirements.
+
+After correcting the input, rerun the dataset creation command.
+
+### Choose a new output path if the draft already exists
+
+The command refuses to overwrite a file. It also rejects `evaluation/datasets/baseline.json`
+even when that file doesn't exist. Pick an unused path such as `--output data/evaluation/dataset-draft-2.json`
+and use that path for review, installation, and verification.
+
+## Verify the source metadata resolved from chunk IDs
+
+For each relevant and nonrelevant source, find the matching `chunk_id` in the local file.
+Compare its `document_id`, `title`, and `heading_path` with the draft. If a title or heading
+points to an unexpected section, check the input file and the ID before you continue.
+
+## Review each case against the source text and expected answer
+
+Read the query alongside the original chunks. Trace each required point to a passage.
+Reconsider any excluded source that answers part of the question. Check that the filters
+allow the sources you chose and that the evidence judgment still holds.
+
+Correct the candidate file and generate a new draft if any judgment changes. Review the
+revised cases before you install the dataset.
+
+## Check the dataset for gaps in coverage
+
+Compare the queries and categories with the tasks readers ask about most. Look for sections
+you skipped, similar topics readers might confuse, and questions that need several sources.
+Revisit uncertain empty-result cases before you count them as coverage.
+
+Add missing cases and rebuild as needed. Update the dataset version when you change cases
+or judgments so you can tell which version an evaluation used.
+
+## Install the reviewed dataset as baseline.json
+
+Once the dataset owner accepts the draft, copy it into the checkout where you run evaluations.
+If you need the existing dataset for earlier comparisons, save a separate copy first.
+The following command prompts before replacing an existing file.
+
+```bash
+cp -i data/evaluation/dataset-draft.json evaluation/datasets/baseline.json
+```
+
+Both evaluation commands read this fixed path. Installing the dataset doesn't change the
+approved retrieval results used by the operations workflow.
+</Steps>
+
+## Verification
+
+Compare the installed file with the draft you reviewed and load it with the evaluation dataset
+loader. Adjust the draft path if you chose a different output file.
+
+```bash
+uv run python - <<'PY'
+from pathlib import Path
+from rag_service.evaluation.dataset import load_evaluation_dataset
+
+draft = Path("data/evaluation/dataset-draft.json")
+installed = Path("evaluation/datasets/baseline.json")
+if installed.read_bytes() != draft.read_bytes():
+    raise SystemExit("The installed dataset differs from the reviewed draft.")
+dataset = load_evaluation_dataset(installed)
+print(dataset.dataset_id, dataset.version, len(dataset.cases))
+PY
+```
+
+Check that the dataset ID, version, and case count match the reviewed draft. If the files differ,
+check the checkout and the paths you used before you replace anything.
+
+## Next steps
+
+**[Run the evaluation](/docs/evaluate/run-the-evaluation)** explains how to run retrieval and
+answer evaluation and review the reports.

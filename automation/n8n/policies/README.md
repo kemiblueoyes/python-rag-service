@@ -46,30 +46,29 @@ replace them.
 
 ## Prepare your evaluation dataset
 
-Use `evaluation/datasets/example.baseline.json` to understand the dataset
-format, then create cases for your indexed content: queries your users ask,
-relevant and nonrelevant sources, and expected-empty cases. Give the dataset
-its own `dataset_id` and `version`. Save it as
-`evaluation/datasets/baseline.json`. The operations runner reads that fixed
-path.
+[Create an evaluation dataset](../../../fern/docs/pages/evaluate/create-an-evaluation-dataset.mdx)
+from your indexed content. Give the dataset its own `dataset_id` and `version`. Review the draft's
+queries, source judgments, and expected answers before you install it at
+`evaluation/datasets/baseline.json` in the runner's checkout. The runner reads this fixed path.
 
-See [Run the evaluation](../../../fern/docs/pages/evaluate/run-the-evaluation.mdx)
-for the dataset fields and evaluation commands.
+See the [Evaluation framework reference](../../../fern/docs/pages/reference/evaluation-framework-reference.mdx)
+for candidate and dataset fields.
 
 ## Run retrieval evaluation and review the results
 
-Submit `evaluate_retrieval` through the operations runner against your
-indexed content. A `succeeded` job means the reports were written. It does
-not mean retrieval quality is acceptable.
+[Submit a retrieval evaluation through the operations runner](../../../fern/docs/pages/operations/run-operations-runner.mdx#submit-retrieval-evaluation-and-inspect-reports)
+and poll the job until it finishes. A `succeeded` status means the runner wrote the reports.
+Review the results before you decide whether retrieval quality is acceptable.
+
+You can [run the evaluation from the command line](../../../fern/docs/pages/evaluate/run-the-evaluation.mdx)
+to investigate retrieval quality. The reports alone lack the runner job ID and the full
+retrieval configuration you need for the n8n baseline.
 
 Inspect the job's `result.summary`, `result.failed_case_ids`, and
 `result.retrieval_configuration`. Open the JSON and Markdown files listed in
 `result.report_paths` on the runner's computer. Review each failure before
 you treat the run as a candidate baseline. Correct unacceptable failures and
 evaluate again.
-
-See [Run the operations runner](../../../fern/docs/pages/operations/run-operations-runner.mdx)
-to submit the job and inspect reports.
 
 Retain the JSON report and complete job response under `evidence/` using
 names that identify your dataset and run. Those evidence files stay local.

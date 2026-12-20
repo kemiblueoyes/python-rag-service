@@ -19,11 +19,15 @@ Make the documentation changes the approved scope authorizes. Verify technical c
 
 Name the mode before editing. The inputs are:
 
-- **Update:** the approved scope and implementation evidence.
-- **Outline:** the approved structure and implementation evidence.
-- **Draft:** the approved structure, implementation evidence, and the approved outline when one exists.
+- **Update:** The approved documentation scope, implementation evidence, and approved structure summary when new pages affect existing documentation.
+- **Outline:** The approved structure, including the scaffolded pages and structure summary, and implementation evidence.
+- **Draft:** The approved structure, implementation evidence, and the approved outline when one exists.
+
+Retrieve and verify the relevant implementation evidence using references from the documentation impact assessment.
 
 ## Outputs
+
+In every mode, include a direct Markdown link in the final response to each file you created or updated during the task, including generated files. Use the file's absolute path in the checkout you edited. If you group files in a table or list, link each file individually. Use descriptive link text such as the page title or repository-relative path.
 
 - **Update:** edited documentation files.
 - **Outline:** a section outline in the stub, plus evidence and unresolved questions.
@@ -50,17 +54,55 @@ Apply glossary and terminology changes only when the approved scope includes the
 
 If an approved API documentation change depends on application source that is not already authorized, report that requirement and do not edit application code. When the application source is already authorized, regenerate `fern/openapi.yml` with the command in `AGENTS.md`.
 
+### Reassess page metadata
+
+After substantive edits, compare every applicable field on each authored page
+with the resulting content, the approved structure, the content model, and the
+template. Include unchanged fields even when the page's scope stays the same.
+
+Check the stable ID, title, subtitle, description, content type, audience,
+topics, components, related terms, and type-specific fields. Look for missing
+or obsolete values. Compare prerequisites, next steps, and related pages with
+their visible sections and the reader's task at each destination. Recheck the
+whole page after adding or moving links.
+
+Reserve `related_pages` and the **Related pages** section for complementary
+reading. Exclude pages linked elsewhere on the page, including links to
+individual sections, prerequisites, and next steps. List the same destinations
+in both places, using registered IDs in frontmatter and published paths in
+the section. Omit both when no pages qualify.
+
+- **Update and draft:** Before setting `lifecycle_status: review`, correct
+  discrepancies within the approved scope, including pre-existing ones.
+  Report any correction that would require changing an unapproved page or
+  expanding the scope.
+- **Outline:** Compare the proposed coverage with the scaffold metadata.
+  Report discrepancies with the outline. Preserve the approved structure
+  and relationships and keep the page at `draft`.
+
+### Regenerate and validate
+
 After substantive MDX edits, regenerate `last_modified` with the command in `AGENTS.md`. Run `npm run lint:docs` and `uv run python -m rag_service.commands.documentation.validate_docs`. Do not run production validation. Fix failures introduced by the change. Leave edits uncommitted unless a commit is requested.
 
 ## Update mode
 
 Edit the approved existing pages and the other approved surfaces, including metadata, navigation, snippets, terminology, and repository documentation. Keep page IDs stable. When a filename, URL, or navigation location changes, update `fern/docs.yml` and incoming links. Use published site paths for inter-page links.
 
+Apply approved relationship and cross-reference changes identified in the structure summary. Replace each inline release-note placeholder with the verified title and published path. Exclude that destination from related reading. Preserve the approved release note's substantive content unless further changes are authorized.
+
 Keep each applicable MDX page at `draft` during the edit. When the update is ready for editorial and technical review, set that page to `lifecycle_status: review`. Readiness is not approval. Stop.
 
 ## Outline mode
 
 Write a section-by-section outline into the approved stub. Follow the content-type template. Use the scaffold headings. Under each heading, state briefly what the section will cover, which evidence supports it, and which questions are unresolved. Do not write the full section.
+
+Inside each section, use this format:
+
+- **Coverage**: 
+- **Evidence**: 
+- **Open questions**:
+
+Identify supporting evidence using repository-relative file paths and relevant line ranges, symbols, or section names. References must be specific enough for a subsequent authoring agent to locate and verify the evidence independently.
 
 Leave `lifecycle_status: draft`. Present the outline and stop. Do not draft the page.
 

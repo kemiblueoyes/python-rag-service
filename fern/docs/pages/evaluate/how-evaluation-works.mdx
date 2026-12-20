@@ -4,12 +4,11 @@ title: How evaluation works
 subtitle: What evaluation datasets measure, and why retrieval checks, answer checks, and human review stay separate.
 description: Learn what the RAG service evaluates and why, including retrieval and answer evaluation, automated and human review, and expected-empty cases.
 content_type: explanation
-lifecycle_status: published
+lifecycle_status: review
 topics: [topic-evaluation]
 components: [component-evaluation-framework]
-next_steps: [RtrvlEv, AnsEv, RnEv, EvalRef]
-related_pages: [EvArch, KnLmt]
-last_modified: 2026-12-10
+next_steps: [RtrvlEv, AnsEv, CrtEvalDs, RnEv]
+last_modified: 2026-12-20
 audience: [secondary]
 ---
 
@@ -41,11 +40,9 @@ The project includes an example dataset at `evaluation/datasets/example.baseline
 <code>{evaluationDatasetId}</code>, and its version is <code>{evaluationDatasetVersion}</code>. These values identify
 the bundled example, a human-labeled set of 22 cases.
 
-Create your own dataset to evaluate your indexed content and the questions your users ask. Your dataset must be saved as `baseline.json`
-and located at `evaluation/datasets/`.
-
-Use the example to understand the format, then define your own queries, source judgments, and answer expectations. Give your
-dataset its own ID and version. [Run the evaluation](/docs/evaluate/run-the-evaluation) explains how to prepare it.
+[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset) for your indexed content and the questions your users ask.
+Give it its own ID and version. Review the queries, source judgments, and answer expectations
+before you install the draft at `evaluation/datasets/baseline.json`.
 
 <Note>Each report and human review records the dataset ID and version for its run. Compare runs that use the same dataset ID and version.</Note>
 
@@ -81,13 +78,19 @@ whether the answer covers them.
 
 ### Dataset validation
 
-Loading the dataset enforces these rules:
+The [dataset creation command](/docs/evaluate/create-an-evaluation-dataset) checks candidate cases
+before it writes a draft. Each candidate needs an answer expectation. The command looks up source
+metadata by chunk ID. See [Candidate input requirements](/docs/reference/evaluation-framework-reference#candidate-input-requirements)
+for the fields you supply.
+
+When the evaluation commands load a completed dataset, they check these rules:
 
 - Case IDs must be unique.
 - An expected-empty case must have no relevant sources.
 - A case that expects results must include at least one primary source.
 - A source can't appear in both the relevant and nonrelevant lists.
-- A chunk can't appear more than once within either list.
+- A source can't appear twice in the same list. The loader identifies a source by its document ID,
+  heading path, and chunk ID.
 
 ## Answerable and expected-empty cases
 
@@ -103,7 +106,8 @@ Each test case expects one of two retrieval outcomes: relevant chunks or no chun
 | Answer expectation in the bundled example dataset | Sufficient evidence, with required points for review. | Insufficient evidence. |
 | Number of cases in the bundled example dataset | 14 | 8 |
 
-Expected-empty cases use the category `unanswerable`. They can list nonrelevant sources for chunks close to the query's topic.
+In the bundled example, all eight expected-empty cases use the `unanswerable` category.
+The category alone doesn't set `expect_empty`. You can list nonrelevant sources for chunks close to the query's topic.
 
 ### How expected-empty cases test the support gate
 
@@ -127,7 +131,7 @@ Both kinds check that retrieval returns no chunks when the indexed content doesn
 
 ### Test-case categories
 
-Each category identifies the behavior the case tests.
+Each category identifies the behavior the case tests. You choose how many cases to include in each category for your own dataset.
 
 <Markdown src="/docs/snippets/case-categories.mdx" />
 
@@ -231,14 +235,6 @@ files fit together.
   precision, recall, reciprocal rank, and expected-empty results.
 - **[Answer evaluation](/docs/evaluate/answer-evaluation)**: Read the structural citation checks and the four
   qualitative review dimensions in detail.
+- **[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset)** to build and review test cases for your index.
 - **[Run the evaluation](/docs/evaluate/run-the-evaluation)**: Produce a new retrieval run, answer run, or
   qualitative report from your evaluation dataset.
-
-## Related pages
-
-- **[Evaluation architecture](/docs/architecture/evaluation-architecture)**: See how the dataset, evaluation
-  commands, and result artifacts connect.
-- **[Known limitations](/docs/reference/known-limitations)**: See the retrieval and answer limitations the evaluation
-  has already identified.
-- **[Evaluation framework reference](/docs/reference/evaluation-framework-reference)**: Look up the dataset,
-  result, and human-review fields for the checks this page introduces.

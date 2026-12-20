@@ -331,6 +331,12 @@ For each candidate:
 - Prefer direct, useful connections over broadly related pages.
 - Exclude weak, redundant, or merely topic-related recommendations.
 
+Reserve `related_pages` and the **Related pages** section for complementary
+reading. Exclude pages linked elsewhere on the page, including links to
+individual sections, prerequisites, and next steps. List the same destinations
+in both places, using registered IDs in frontmatter and published paths in
+the section. Omit both when no pages qualify.
+
 Present the proposed relationships with each page's title, ID, relationship type, and a brief justification. Prefer a small, curated set.
 
 Identify existing pages that would benefit from linking to the new page. Propose those changes for user approval before modifying existing pages.

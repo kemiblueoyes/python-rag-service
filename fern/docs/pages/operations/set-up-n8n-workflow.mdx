@@ -4,13 +4,13 @@ title: Set up n8n workflow
 subtitle: Connect n8n to the operations runner and verify scheduled indexing and quality alerts.
 description: Set up n8n automation for your own evaluation dataset, including runner credentials, an approved baseline, quality policies, schedules, alerts, and recovery.
 content_type: how_to
-lifecycle_status: published
+lifecycle_status: review
 topics: [topic-workflow-automation, topic-retrieval-quality-policy, topic-configuration, topic-job-management]
 components: [component-n8n-workflows, component-operations-runner, component-evaluation-framework]
-prerequisites: [OpsRunr, HowN8nWkflw, HowEv, RtrvlEv]
+prerequisites: [OpsRunr, HowN8nWkflw, CrtEvalDs, RtrvlEv]
 related_pages: [CnfgRef, EvalRef, KnLmt]
 audience: [primary]
-last_modified: 2026-12-04
+last_modified: 2026-12-20
 ---
 
 Set up the Python RAG Service n8n workflows to schedule WordPress indexing, evaluate
@@ -37,9 +37,8 @@ For the sequence, quality decisions, and routing rules, read
 
 ## Prerequisites
 
-- **[How evaluation works](/docs/evaluate/how-evaluation-works#the-versioned-evaluation-dataset)**:
-  Use the dataset structure to prepare `evaluation/datasets/baseline.json` for
-  your own indexed content, with your own dataset ID, version, and queries.
+- **[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset)** for your indexed content with your own dataset ID, version, and queries.
+  Install the reviewed draft at `evaluation/datasets/baseline.json` in the runner's checkout.
   The runner reads this fixed path. Job requests can't select another dataset.
 - **[Retrieval evaluation](/docs/evaluate/retrieval-evaluation#relevance-judgments)**:
   Label your content and review the metrics used to approve your baseline.

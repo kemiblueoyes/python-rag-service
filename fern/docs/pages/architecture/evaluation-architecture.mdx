@@ -4,12 +4,11 @@ title: Evaluation architecture
 subtitle: How one versioned dataset feeds retrieval evaluation, answer evaluation, human review, and separate retrieval experiments.
 description: Understand the evaluation system architecture, including datasets, evaluation flows, generated artifacts, human review, and expected-empty cases.
 content_type: explanation
-lifecycle_status: published
+lifecycle_status: review
 topics: [topic-architecture, topic-evaluation]
 components: [component-evaluation-framework]
-next_steps: [RnEv]
-related_pages: [RtrvlEv, AnsEv, HowEv, EvalRef]
-last_modified: 2026-12-02
+next_steps: [CrtEvalDs, RnEv]
+last_modified: 2026-12-20
 audience: [secondary]
 ---
 
@@ -111,10 +110,9 @@ Both live evaluations load `evaluation/datasets/baseline.json`. The project incl
 `evaluation/datasets/example.baseline.json`. Each test case has a query, optional filters, retrieval expectations,
 and, in the bundled example, an answer expectation.
 
-Create your own dataset for your indexed content and user questions, with its own ID and version. Use the example
-to understand the format, then define your own queries, source judgments, and answer expectations.
-[Run the evaluation](/docs/evaluate/run-the-evaluation#prepare-your-dataset) explains how to place your dataset
-at the path the commands read.
+The dataset creation command resolves source metadata from local chunks and writes a separate draft.
+The dataset owner reviews the cases and installs the draft as `evaluation/datasets/baseline.json`.
+[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset) explains how to prepare the cases and verify the installed file.
 
 The retrieval expectation names relevant and nonrelevant sources and sets `expect_empty`. The answer expectation
 sets `expected_sufficient_evidence` and lists required points for human review. Reports copy the dataset ID and
@@ -245,12 +243,5 @@ under `data/evaluation/latest/`. Git ignores `/data/`, so these files aren’t c
 
 ## Next steps
 
-**[Run the evaluation](/docs/evaluate/run-the-evaluation)**: Produce a retrieval run, an answer run, or the
-qualitative report using your own dataset or the bundled example.
-
-## Related pages
-
-- **[Retrieval evaluation](/docs/evaluate/retrieval-evaluation)**: Look up retrieval metrics and the case success rule.
-- **[Answer evaluation](/docs/evaluate/answer-evaluation)**: Look up the structural checks and the qualitative scores.
-- **[How evaluation works](/docs/evaluate/how-evaluation-works)**: See what the dataset measures and why the checks stay separate.
-- **[Evaluation framework reference](/docs/reference/evaluation-framework-reference)**: Look up the dataset, report, and human-review fields for this architecture.
+- **[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset)** to prepare a reviewed dataset for your index.
+- **[Run the evaluation](/docs/evaluate/run-the-evaluation)** to generate retrieval, answer, or qualitative reports.

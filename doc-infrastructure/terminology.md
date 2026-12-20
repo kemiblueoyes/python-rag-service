@@ -117,6 +117,8 @@ Casual use of the following is discouraged:
 | Concept | Preferred term | Rule |
 | :---- | :---- | :---- |
 | Systematic measurement of system quality | **evaluation** | Use for the overall process of measuring retrieval or answer quality against defined expectations. Do not use **testing** as a synonym when you specifically mean quality evaluation. |
+| Proposed test case | **candidate case** | Use for a test case submitted to the dataset creation command. The command uses chunk IDs to fill in source details from local chunks. A reviewer checks whether the evidence supports the expected results. |
+| Generated dataset awaiting review | **draft evaluation dataset** | Use for the dataset the command builds from candidate cases and validates against the dataset requirements. Review the cases before installing the draft as the working evaluation dataset. |
 | Maintained collection of evaluation cases | **evaluation dataset** | Use for the complete set of cases used to evaluate retrieval or answer quality. Do not use **test case** when referring to the dataset as a whole. |
 | One item in an evaluation dataset | **test case** | Use for one query and its expected behavior or results within an evaluation dataset. |
 | Behavior or result a test case should produce | **expected result** | Use for the outcome defined for a test case. This may include expected relevant chunks, expected answer behavior, or an expected empty result. |

@@ -8,33 +8,41 @@ lifecycle_status: published
 topics: [topic-release-history, topic-evaluation, topic-operational-automation, topic-retrieval-quality-policy, topic-workflow-automation, topic-content-source-configuration]
 components: [component-evaluation-framework, component-operations-runner, component-n8n-workflows, component-wordpress-connector]
 tags: [evaluation, operations, automation, wordpress]
-related_pages: [RnEv, OpsRunr, StUpN8nWkflw, ConfSrv]
-last_modified: 2026-12-02
+last_modified: 2026-12-20
 audience: [primary, secondary]
 ---
 
-The Python RAG Service no longer depends on the content and evaluation data used during its development.
-The repository now provides example evaluation and automation files that you can adapt to your own indexed
-content.
+## Evaluation datasets
 
-## What's changed
+Git now ignores the working dataset, policy, approved baseline, and generated
+evaluation reports. Evaluation commands and the operations runner tell you
+when the required dataset is missing.
 
-- Example evaluation datasets, approved baselines, and retrieval quality policies are now separate from local working files.
-- Generated evaluation reports and local working files are no longer tracked in Git.
-- The default WordPress profile is the only built-in profile. Support for custom profiles remains available.
-- Evaluation commands and the operations runner provide clearer diagnostics when the required evaluation dataset is missing.
-- The n8n workflow selects policy and baseline files by filename, accepts custom policy IDs, and provides clearer guidance when required files or configuration verification are missing.
+See [Run the evaluation](/docs/evaluate/run-the-evaluation) and
+[Run the operations runner](/docs/operations/run-operations-runner).
 
-## Breaking changes
+### Action required
 
-- Create your own `evaluation/datasets/baseline.json` using the shipped `example.baseline.json` as a starting point.
-- Create your own n8n retrieval quality policy and approved baseline using the shipped example files. Review and verify your evaluation results before enabling scheduled automation.
-- If you use `WORDPRESS_PROFILE=doc_landscape`, switch to the default profile or register a custom profile.
-- If you previously imported the RAG Indexing workflow, re-import the updated workflow.
+Adapt `evaluation/datasets/example.baseline.json` to your indexed content
+and save it as `evaluation/datasets/baseline.json`.
 
-## Related documentation
+## n8n automation
 
-- [Run the evaluation](/docs/evaluate/run-the-evaluation)
-- [Run the operations runner](/docs/operations/run-operations-runner)
-- [Set up n8n workflow](/docs/operations/set-up-n8n-workflow)
-- [Configure the service](/docs/get-started/configure-the-service)
+The RAG Indexing workflow now selects policy and baseline files by filename
+and accepts custom policy IDs. It flags missing files and unverified settings.
+
+See [Set up n8n workflow](/docs/operations/set-up-n8n-workflow).
+
+### Action required
+
+If you already imported the workflow, import it again. Adapt the example
+retrieval quality policy and approved baseline to your deployment. Verify
+your evaluation results before you enable scheduled runs.
+
+## WordPress profiles
+
+The service now includes only the `default` WordPress profile. If you use
+`WORDPRESS_PROFILE=doc_landscape`, switch to `WORDPRESS_PROFILE=default`
+or register a custom profile before indexing.
+
+See [Configure the service](/docs/get-started/configure-the-service).

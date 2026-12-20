@@ -4,20 +4,20 @@ title: Run the evaluation
 subtitle: Run retrieval and answer evaluation, then read the reports those commands write.
 description: Run the project's retrieval and answer evaluations and review the generated evaluation artifacts and results.
 content_type: how_to
-lifecycle_status: published
-topics: [topic-architecture, topic-evaluation]
+lifecycle_status: review
+topics: [topic-evaluation]
 components: [component-evaluation-framework]
-prerequisites: [IndxWP]
-related_pages: [RtrvlEv, AnsEv, EvArch, HowEv, EvalRef]
-last_modified: 2026-12-02
+prerequisites: [ConfSrv, IndxWP, CrtEvalDs]
+related_pages: [EvArch]
+last_modified: 2026-12-20
 audience: [secondary]
 ---
 
 Run retrieval and answer evaluation from the repository root. Each command reads `evaluation/datasets/baseline.json`,
 runs the service’s Python components against the live index, and writes JSON and Markdown reports under `data/evaluation/latest`.
 
-The project ships `evaluation/datasets/example.baseline.json` file as an example. Create your own dataset for your indexed content before evaluating
-your deployment. The ID and version values in the file identify the bundled example; choose your own for your dataset.
+If you don't have a dataset for your index, start with [Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset).
+The bundled `evaluation/datasets/example.baseline.json` shows the format with cases from The Doc Landscape.
 
 Run retrieval evaluation to see whether the current index returns the expected chunks. Run answer evaluation when
 you also want a generated answer for each case. Answer evaluation retrieves again. It doesn't read the retrieval
@@ -32,23 +32,22 @@ also requires OpenAI configuration.
 - **[Index WordPress content](/docs/index-content/index-wordpress-content)**: Build the index the evaluation queries search.
 The indexed collection must match `QDRANT_COLLECTION`. The local chunk file used by BM25 must also be available at
 `LEXICAL_CORPUS_PATH`, which defaults to data/wordpress-chunks.json.
+- **[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset)** and install the reviewed draft in the checkout where you run the commands.
 
 <Warning>Each command overwrites its existing report files. Save copies before rerunning if you need to retain earlier results.</Warning>
 
 <Steps toc={true}>
     ## Prepare your dataset
 
-    Use the bundled example (`evaluation/datasets/example.baseline.json`) to understand the dataset format, then
-    prepare cases for your own indexed content. Define queries your users ask, relevant and nonrelevant sources from your index, expected-empty cases, and
-    answer expectations with required points for human review. Use chunk IDs from your index for sources that
-    answer evaluation must match to citations.
+    Both evaluation commands read `evaluation/datasets/baseline.json`. Neither accepts a dataset path on the command line.
 
-    Give the dataset its own `dataset_id` and `version`. Keep the version consistent between runs you compare,
-    and update it when you change the cases or judgments.
-    [Evaluation framework reference](/docs/reference/evaluation-framework-reference) defines the required fields.
+    If you used `create_evaluation_dataset`, verify that `baseline.json` is an exact copy of the
+    draft you reviewed at `data/evaluation/dataset-draft.json` or the path you specified with `--output`.
+    Use the [verification command](/docs/evaluate/create-an-evaluation-dataset#verification) to compare the two files.
 
-    Save your dataset at `evaluation/datasets/baseline.json` in your checkout. Both evaluation commands
-    read this fixed path; they don’t accept a dataset-path command-line option.
+    Confirm the `dataset_id` and `version` before comparing runs. Use the same ID and version for
+    runs you compare, and update the version when you change cases or judgments.
+    The [Evaluation framework reference](/docs/reference/evaluation-framework-reference) defines the fields.
 
     ## Run the retrieval evaluation
 
@@ -176,13 +175,5 @@ snapshots stay local until you choose to publish them.
 
 ## Related pages
 
-- **[Retrieval evaluation](/docs/evaluate/retrieval-evaluation)**: Look up what the retrieval metrics and case
-  results mean.
-- **[Answer evaluation](/docs/evaluate/answer-evaluation)**: Look up the structural checks and the qualitative
-  scores.
 - **[Evaluation architecture](/docs/architecture/evaluation-architecture)**: See how the dataset, commands, and
   saved reports fit together.
-- **[How evaluation works](/docs/evaluate/how-evaluation-works)**: See what the dataset measures and why the two
-  runs stay separate.
-- **[Evaluation framework reference](/docs/reference/evaluation-framework-reference)**: Look up the fields in the
-  retrieval report, the answer report, and the human-review file.

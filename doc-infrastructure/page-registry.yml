@@ -31,6 +31,9 @@ pages:
   - id: ConfSrv
     content_type: how_to
 
+  - id: CrtEvalDs
+    content_type: how_to
+
   - id: Errs
     content_type: general_reference
 
@@ -88,10 +91,22 @@ pages:
   - id: RIndxUpdt
     content_type: how_to
 
+  - id: RNDatasetCreationWorkflow
+    content_type: release_note
+
+  - id: RNDocsAccuracy
+    content_type: release_note
+
+  - id: RNFlowchartPreview
+    content_type: release_note
+
   - id: RNInitialSnapshot
     content_type: release_note
 
   - id: RNOperationsAutomation
+    content_type: release_note
+
+  - id: RNReleaseNoteFormat
     content_type: release_note
 
   - id: RNSimplifiedEvalAutomtnSetup

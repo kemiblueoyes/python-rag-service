@@ -1,4 +1,4 @@
-"""Run documentation validation checks."""
+"""Run the documentation validation suite for Fern pages and generated artifacts."""
 
 import argparse
 import subprocess

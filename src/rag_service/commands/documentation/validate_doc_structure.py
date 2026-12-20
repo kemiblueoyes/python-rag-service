@@ -15,19 +15,21 @@ from rag_service.commands.documentation.validate_frontmatter import (
 
 @dataclass(frozen=True)
 class Heading:
-    """An H2 heading found in an MDX page."""
+    """A heading found in an MDX page."""
 
     text: str
     line: int
     inside_steps: bool
+    level: int
 
 
 @dataclass(frozen=True)
 class DocumentStructure:
     """Structural landmarks extracted from an MDX body."""
 
+    described_sections: frozenset[int]
     h1_lines: tuple[int, ...]
-    h2_headings: tuple[Heading, ...]
+    headings: tuple[Heading, ...]
     steps_open_lines: tuple[int, ...]
     steps_close_lines: tuple[int, ...]
 
@@ -58,6 +60,10 @@ def extract_structure(body: str) -> DocumentStructure:
     steps_open_lines: list[int] = []
     steps_close_lines: list[int] = []
 
+    # Section zero is the text before the first heading.
+    described_sections: set[int] = set()
+    section = 0
+    in_comment = False
     fence: str | None = None
     inside_steps = False
 
@@ -70,6 +76,10 @@ def extract_structure(body: str) -> DocumentStructure:
         if fence is not None:
             if stripped.startswith(fence):
                 fence = None
+            continue
+
+        if in_comment or stripped.startswith("{/*"):
+            in_comment = "*/}" not in stripped
             continue
 
         if stripped.startswith("```"):
@@ -94,23 +104,24 @@ def extract_structure(body: str) -> DocumentStructure:
             h1_lines.append(line_number)
             continue
 
-        match = re.match(
-            r"^##(?!#)\s+(.+?)\s*$",
-            stripped,
-        )
-
+        match = re.match(r"^(#{2,6})\s+(.+?)\s*$", stripped)
         if match:
+            section = line_number
             headings.append(
                 Heading(
-                    text=match.group(1).strip(),
+                    text=match.group(2).strip(),
                     line=line_number,
                     inside_steps=inside_steps,
+                    level=len(match.group(1)),
                 )
             )
+        elif stripped and not stripped.startswith("See ["):
+            described_sections.add(section)
 
     return DocumentStructure(
+        described_sections=frozenset(described_sections),
         h1_lines=tuple(h1_lines),
-        h2_headings=tuple(headings),
+        headings=tuple(headings),
         steps_open_lines=tuple(steps_open_lines),
         steps_close_lines=tuple(steps_close_lines),
     )
@@ -171,8 +182,8 @@ def _outside_headings(
 ) -> tuple[Heading, ...]:
     return tuple(
         heading
-        for heading in structure.h2_headings
-        if not heading.inside_steps
+        for heading in structure.headings
+        if heading.level == 2 and not heading.inside_steps
     )
 
 
@@ -427,12 +438,6 @@ def _validate_explanation(
         label,
         errors,
     )
-    _require_heading(
-        headings,
-        "Related pages",
-        label,
-        errors,
-    )
 
     semantic_headings = [
         heading
@@ -549,38 +554,83 @@ def _validate_eval_results(
     )
 
 
+_OPTIONAL_SECTIONS = ("Action required", "Known limitations")
+_RETIRED_HEADINGS = {
+    "what's changed",
+    "related documentation",
+    "breaking changes",
+    "upgrade or migration",
+    "known issues",
+}
+
+
 def _validate_release_note(
     structure: DocumentStructure,
     label: str,
     errors: list[str],
 ) -> None:
-    headings = _heading_map(structure)
+    # Related pages belongs to the entire note, even with multiple changes.
+    headings: list[Heading] = []
+    seen_related = False
+    for heading in structure.headings:
+        if heading.text.casefold() != "related pages":
+            headings.append(heading)
+            continue
 
-    _require_heading(
-        headings,
-        "What's changed",
-        label,
-        errors,
-    )
-    _require_heading(
-        headings,
-        "Related documentation",
-        label,
-        errors,
-    )
+        location = f"{label} (body line {heading.line})"
+        if seen_related:
+            errors.append(f"{location}: duplicate section 'Related pages'.")
+        seen_related = True
+        if heading.level != 2:
+            errors.append(f"{location}: use H2 for 'Related pages'.")
+        if heading != structure.headings[-1]:
+            errors.append(f"{location}: 'Related pages' must be the last section.")
 
-    _require_order(
-        headings,
-        (
-            "What's changed",
-            "Breaking changes",
-            "Upgrade or migration",
-            "Known issues",
-            "Related documentation",
-        ),
-        label,
-        errors,
-    )
+    optional = {name.casefold() for name in _OPTIONAL_SECTIONS}
+    changes = [
+        h for h in headings if h.level == 2 and h.text.casefold() not in optional
+    ]
+    if not changes:
+        if 0 not in structure.described_sections:
+            errors.append(f"{label}: describe the change before optional sections.")
+    else:
+        if len(changes) == 1:
+            errors.append(f"{label}: start a single change without a change heading.")
+        if 0 in structure.described_sections:
+            errors.append(f"{label}: start multiple changes with a change H2.")
+
+    # Each change has its own optional sections, including the unheaded
+    # single change. Check order before moving on to the next change.
+    sections: dict[str, Heading] = {}
+    parent: Heading | None = None
+    for heading in headings:
+        name = heading.text.casefold().replace("’", "'")
+        location = f"{label} (body line {heading.line})"
+        if name in _RETIRED_HEADINGS:
+            errors.append(f"{location}: retired release note heading {heading.text!r}.")
+            continue
+        if name not in optional:
+            if heading.level != 2:
+                errors.append(f"{location}: use H2 for each change.")
+                continue
+            _require_order(sections, _OPTIONAL_SECTIONS, label, errors)
+            sections.clear()
+            parent = heading
+            if heading.line not in structure.described_sections:
+                errors.append(f"{location}: missing description for {heading.text!r}.")
+            continue
+
+        if changes and parent is None:
+            errors.append(f"{location}: optional section needs a preceding change H2.")
+        expected = 3 if changes else 2
+        if heading.level != expected:
+            errors.append(f"{location}: use H{expected} for {heading.text!r}.")
+        if name in sections:
+            errors.append(f"{location}: duplicate section {heading.text!r}.")
+        else:
+            sections[name] = heading
+
+    _require_order(sections, _OPTIONAL_SECTIONS, label, errors)
 
 
 def validate_paths(paths: list[Path]) -> list[str]:
