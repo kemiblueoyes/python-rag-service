@@ -7,6 +7,7 @@ description: Draft evaluation cases grounded in the user's indexed documentation
 
 ## Inputs and scope
 
+- Apply the [communication guidelines](../../reference/communication-guidelines.md) only to replies to the user. Follow the evaluation schema and case drafting instructions for dataset content, even when presenting it in chat.
 - Read `AGENTS.md` and `src/rag_service/evaluation/models.py`.
 - Use `evaluation/datasets/candidates.template.json` as the candidate format and `evaluation/datasets/example.baseline.json` only as a structural example. Do not reuse its content-specific expectations.
 - Read the user's retrieval-ready chunks, defaulting to `data/wordpress-chunks.json`. Use the configured lexical corpus path if different, without exposing credentials or reading unnecessary secrets. Check that the file represents the intended index; do not assume it is synchronized with Qdrant.

@@ -15,6 +15,8 @@ Review documentation changes independently. Report findings with evidence. Do no
 
 Check technical claims, coverage, editorial quality, and consistency against the approved scope and the current implementation.
 
+Apply the [communication guidelines](../../reference/communication-guidelines.md) to replies to the user, including review findings and recommendations. Preserve the required report format, severity levels, confidence ratings, and evidence requirements. Use the applicable documentation standards when evaluating documentation or proposing replacement text.
+
 ## Inputs
 
 - The documentation changes.

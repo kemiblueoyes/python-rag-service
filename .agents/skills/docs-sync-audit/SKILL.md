@@ -13,6 +13,7 @@ Check whether documentation still matches the code, configuration, API behavior,
 
 ## Core Rules
 
+- Apply the [communication guidelines](../../reference/communication-guidelines.md) only to replies to the user, including audit findings and recommendations. Preserve the required report format. Follow the applicable documentation standards for proposed or revised documentation content, even when presenting it in chat.
 - Stay read-only unless the user explicitly asks to update docs.
 - Default to a full-repository docs audit when the user does not provide a specific scope. Inventory the repo's docs surfaces (README, docs directories, examples, CLI help, API contracts, config samples) and compare them against the code they describe.
 - Full-repo audits are breadth-first, then depth-limited. Inventory the repo, rank surfaces by risk, deep-inspect as many high-risk surfaces as the turn allows, and list the rest under **Surveyed But Not Deeply Inspected** with a pointer to run another pass on them. State the surface counts in the report header. Never present a shallow sweep as complete coverage.

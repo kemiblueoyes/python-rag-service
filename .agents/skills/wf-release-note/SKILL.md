@@ -15,6 +15,9 @@ Write one evidence-backed release note for a single merged product change, or st
 
 Turn verified changes affecting service users or documentation contributors into a draft release note that follows the repository release-note template.
 
+Apply the [communication guidelines](../../reference/communication-guidelines.md) only to replies to the user, including the review summary and explanations of why a release note is unnecessary. Follow the release-note template and applicable documentation standards for release-note content and
+metadata, even when presenting them in chat.
+
 ## Inputs
 
 - The documentation impact assessment, including the originating pull request, merged revision, release note determination, and implementation evidence references.

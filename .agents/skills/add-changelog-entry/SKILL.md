@@ -15,6 +15,10 @@ release-note template and documentation style guide.
 Use the supplied evidence directly. This standalone skill does not require a
 documentation impact assessment or another skill.
 
+Apply the [communication guidelines](../../reference/communication-guidelines.md)
+only to replies to the user. For documentation content, including
+outlines, drafts, and metadata, follow the applicable documentation standards.
+
 ## Boundaries
 
 - Only create or extend a release note and its required generated metadata.

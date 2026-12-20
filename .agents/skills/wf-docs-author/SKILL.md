@@ -15,6 +15,8 @@ Apply an approved documentation scope in one mode, then stop.
 
 Make the documentation changes the approved scope authorizes. Verify technical claims against implementation evidence.
 
+Apply the [communication guidelines](../../reference/communication-guidelines.md) only to replies to the user. Follow the applicable documentation standards for outlines, drafts, documentation updates, and metadata, even when presenting them in chat.
+
 ## Inputs
 
 Name the mode before editing. The inputs are:

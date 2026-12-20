@@ -13,15 +13,14 @@ Create documentation stubs from an approved scope so a person can review the str
 
 ## Responsibility
 
-Choose page placement, metadata, relationships, and scope-specific
-headings that preserve the approved documentation scope.
+Choose page placement, metadata, relationships, and scope-specific headings that preserve the approved documentation scope.
 
-The scaffold must make the reader's tasks, decisions, and expected
-outcomes visible in the page structure. A reviewer should be able
-to assess whether the proposed structure covers the approved scope
-before any section is outlined or drafted.
+The scaffold must make the reader's tasks, decisions, and expected outcomes visible in the page structure. A reviewer should be able to assess whether the proposed structure covers the approved scope before any section is outlined or drafted.
 
 Create the stub files and navigation. Stop.
+
+Apply the [communication guidelines](../../reference/communication-guidelines.md) only to replies to the user, including the structure summary. Follow
+the applicable documentation standards for page titles, headings, metadata, navigation labels, and cross-links, even when presenting them in chat.
 
 ## Inputs
 

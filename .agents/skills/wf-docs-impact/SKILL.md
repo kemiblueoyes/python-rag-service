@@ -16,6 +16,9 @@ Assess whether a merged product pull request, or a stated manual scope, requires
 
 Compare the change with current documentation and with this repository's documentation maintenance obligations. Stay read-only.
 
+Apply the [communication guidelines](../../reference/communication-guidelines.md) to replies to the user, including the documentation impact assessment.
+Preserve the required assessment format, classifications, severity levels, and evidence requirements.
+
 ## Inputs
 
 - A merged product pull request and the repository, or an explicit manual audit scope.

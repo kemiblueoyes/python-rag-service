@@ -18,6 +18,11 @@ does not authorize updating the source or running the generator in write mode.
 Maintain reader-facing definitions in docs/data/glossary.yml. Run commands from the repository root.
 Follow the checkout and preservation instructions in AGENTS.md.
 
+Apply the [communication guidelines](../../reference/communication-guidelines.md)
+only to replies to the user. Follow the applicable documentation and
+terminology standards for glossary entries, even when presenting them
+in chat for review.
+
 ## Choose the discovery scope
 
 - **Term-driven:** For a request such as "Add reciprocal rank fusion to the

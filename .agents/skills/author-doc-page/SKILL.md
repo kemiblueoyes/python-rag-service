@@ -18,6 +18,10 @@ Work collaboratively with the user through four steps: outline, draft, final dra
 - Use the Documentation map in `AGENTS.md` to locate documentation
   resources and authoritative sources.
 - Consult the project standards and references specified in each step.
+- Apply the [communication guidelines](../../reference/communication-guidelines.md)
+  only to replies to the user. Follow the applicable documentation
+  standards for outlines, drafts, final content, and metadata, even when
+  presenting them in chat.
 - Verify technical claims against authoritative sources. Flag missing
   or conflicting evidence rather than inventing details.
 - Follow the four steps in order and obtain user approval at each
