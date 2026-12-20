@@ -4,14 +4,14 @@ title: Run the operations runner
 subtitle: Start the runner, submit jobs, and recover from failures.
 description: Start the authenticated operations runner, submit indexing and retrieval evaluation jobs, poll their status, and handle failures and recovery.
 content_type: how_to
-lifecycle_status: published
+lifecycle_status: review
 topics: [topic-job-management, topic-incremental-indexing, topic-retrieval-evaluation, topic-authentication]
 components: [component-operations-runner, component-indexing-pipeline, component-evaluation-framework]
-prerequisites: [RIndxUpdt, RnEv]
+prerequisites: [RIndxUpdt, CrtEvalDs, RnEv]
 next_steps: [StUpN8nWkflw]
-related_pages: [OpsOvrvw, CnfgRef, KnLmt, RtrvlEv]
+related_pages: [CnfgRef]
 audience: [primary]
-last_modified: 2026-12-02
+last_modified: 2026-12-20
 ---
 
 Run the Python RAG Service operations runner to submit incremental WordPress indexing
@@ -29,6 +29,7 @@ directly with curl, so you don't need n8n to follow it. See
 - **[Re-index and update content](/docs/index-content/re-index-and-update-content)**:
   Prepare the initial index and understand incremental updates, the saved document snapshot
   used to detect changes, and when a full rebuild is required.
+- **[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset)** for retrieval evaluation. Install the reviewed dataset in the runner's checkout.
 - **[Run the evaluation](/docs/evaluate/run-the-evaluation)**:
   Complete the retrieval evaluation setup and review how to interpret its reports.
   The configured Qdrant collection and local lexical corpus must be available.
@@ -316,11 +317,9 @@ the job ID. The diagnostic reports
 `Evaluation dataset not found: evaluation/datasets/baseline.json` and explains
 how to prepare the file. This diagnostic includes no credentials or traceback.
 
-Use `evaluation/datasets/example.baseline.json` as a starting point. Update the
-cases to match your indexed content and save your dataset as
-`evaluation/datasets/baseline.json` in the runner's repository checkout.
-[Run the evaluation](/docs/evaluate/run-the-evaluation) explains how to prepare
-the dataset.
+If you already have a reviewed dataset, copy it to `evaluation/datasets/baseline.json` in the
+runner's repository checkout. Otherwise, follow [Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset)
+to build a draft from local chunks, review the cases, and install it at that path.
 
 The failed job generates no reports, and the runner remains available. After
 saving the dataset, submit a new evaluation job with a new idempotency key.
@@ -381,11 +380,5 @@ with the workflow included in the project.
 
 ## Related pages
 
-- **[Operations overview](/docs/operations/overview)**: Understand how the runner
-  and the n8n workflow work together.
-- **[Configuration reference](/docs/reference/configuration-reference)**: Look up
-  authentication, provider, and retrieval settings used by the runner.
-- **[Known limitations](/docs/reference/known-limitations#operations-runner)**: Review
-  constraints on concurrent jobs, recovery, and storage retention.
-- **[Retrieval evaluation](/docs/evaluate/retrieval-evaluation)**: Interpret the
-  metrics and case outcomes in evaluation reports.
+**[Configuration reference](/docs/reference/configuration-reference)**: Look up
+authentication, provider, and retrieval settings used by the runner.

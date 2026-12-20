@@ -146,6 +146,7 @@ When the user asks to update docs:
 
 - Update only docs related to confirmed drift or explicitly selected inferred gaps.
 - Preserve the repo's documentation style, structure, and terminology.
+- Follow the content model when updating links. Exclude inline destinations from `related_pages` and **Related pages**. Keep the field and section aligned and omit both when no complementary pages remain.
 - Update generated docs from the source/generator when practical instead of editing generated output directly.
 - Update examples, screenshots, changelogs, env examples, API specs, and runbooks together when they describe the same behavior.
 - Run docs build, link check, example typecheck, or focused verification when available.

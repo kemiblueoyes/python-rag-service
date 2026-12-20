@@ -1,0 +1,36 @@
+---
+id: RNReleaseNoteFormat
+title: Release note selection and format
+subtitle: Decide what belongs in a release note and how to describe each change.
+description: Choose which changes to announce and link each change to the guidance readers need.
+content_type: release_note
+lifecycle_status: draft
+topics: [topic-release-history]
+tags: [documentation, release-notes]
+audience: [secondary]
+last_modified: 2026-12-20
+---
+
+## Changes to include in release notes
+
+The `add-changelog-entry` skill now covers service changes, substantial
+improvements for readers, and changes to how contributors work on the docs.
+It flags build, deployment, and publishing changes for the internal changelog
+only when they have no effect on readers or contributors. Routine edits and
+maintenance stay in Git history.
+
+See [Release note criteria](https://github.com/kemiblueoyes/python-rag-service/blob/main/.agents/skills/add-changelog-entry/SKILL.md).
+
+## Release note structure
+
+The skill now starts a single-change note with the change itself. For multiple
+changes, it gives each change a descriptive heading. Readers can find links to
+relevant guidance immediately after each description.
+
+The validator now rejects the old “What's changed” and “Related documentation”
+headings. Give each change a description. Use H2 for optional sections in a
+single-change note and H3 under each change in a longer note. Include each
+optional section only once per change, with “Action required” before
+“Known limitations” when both apply.
+
+See the [release note template](https://github.com/kemiblueoyes/python-rag-service/blob/main/doc-infrastructure/templates/release-note.mdx).

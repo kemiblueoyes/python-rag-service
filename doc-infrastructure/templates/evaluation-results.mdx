@@ -10,6 +10,7 @@ components: [<controlled-component>]
 dataset_version: <dataset-version>
 evaluation_version: <evaluation-version>
 next_steps: [<stable-page-id>]
+related_pages: [<stable-page-id>] # Optional. Omit if no complementary pages qualify.
 last_modified: <generated>
 audience: [<controlled-audience>]
 ---
@@ -66,9 +67,13 @@ Display in the following format:
 
 Display as a bullet list if there are more than one.
 
-## Related pages (opional)
+## Related pages (optional)
 
-Link to closely related evaluation, architecture, or methodology pages when useful.
+Reserve `related_pages` and the **Related pages** section for complementary
+reading. Exclude pages linked elsewhere on the page, including links to
+individual sections, prerequisites, and next steps. List the same destinations
+in both places, using registered IDs in frontmatter and published paths in
+the section. Omit both when no pages qualify.
 
 Display in the following format:
 

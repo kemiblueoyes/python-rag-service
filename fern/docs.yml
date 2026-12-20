@@ -109,6 +109,8 @@ navigation:
         contents:
           - page: How evaluation works
             path: docs/pages/evaluate/how-evaluation-works.mdx
+          - page: Create an evaluation dataset
+            path: docs/pages/evaluate/create-an-evaluation-dataset.mdx
           - page: Run the evaluation
             path: docs/pages/evaluate/run-the-evaluation.mdx
           - page: Retrieval evaluation

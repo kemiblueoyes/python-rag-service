@@ -1,0 +1,29 @@
+---
+id: RNDocsAccuracy
+title: Documentation accuracy checks
+subtitle: Find outdated guidance and check claims against the code.
+description: Compare documentation with the implementation and report missing or outdated guidance.
+content_type: release_note
+lifecycle_status: draft
+topics: [topic-release-history]
+tags: [documentation, review]
+audience: [secondary]
+last_modified: 2026-12-20
+---
+
+## Read-only documentation audits
+
+You can use the `docs-sync-audit` skill to find missing or outdated documentation
+without changing files. The report cites the documentation and implementation
+and identifies areas the audit didn't cover.
+
+See [Review drift](https://github.com/kemiblueoyes/python-rag-service/blob/main/doc-infrastructure/README.md#review-drift-docs-sync-audit).
+
+## Sources for technical claims
+
+The documentation map in `AGENTS.md` points you to the code and tests for each
+area of the docs. The technical accuracy rules now have their own guide so you
+can check claims, examples, and limitations as you write or review a page.
+
+See the [documentation map](https://github.com/kemiblueoyes/python-rag-service/blob/main/AGENTS.md#documentation-map) and
+[technical accuracy rules](https://github.com/kemiblueoyes/python-rag-service/blob/main/doc-infrastructure/technical-accuracy-rules.md).

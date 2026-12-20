@@ -1,0 +1,32 @@
+---
+id: RNDatasetCreationWorkflow
+title: Evaluation dataset drafts and documentation workflow
+subtitle: Review test cases before replacing your dataset and check documentation changes one stage at a time.
+description: Build a draft evaluation dataset from local chunks and use separate skills to document a merged pull request.
+content_type: release_note
+lifecycle_status: published
+topics: [topic-release-history, topic-evaluation]
+components: [component-evaluation-framework]
+tags: [evaluation, documentation]
+audience: [secondary]
+last_modified: 2026-12-20
+---
+
+## Draft evaluation datasets from local chunks
+
+You can write candidate test cases yourself or use the `create-evaluation-dataset`
+skill to draft them from your indexed documentation. The `create_evaluation_dataset` command
+uses each chunk ID to look up the document ID, title, and heading path in your
+local chunk file. It saves a separate draft so you can check each source and expected
+answer before replacing your working dataset.
+
+See [Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset).
+
+## Document a merged pull request in stages
+
+After a pull request merges, you can use the `wf-docs-impact` skill to identify
+documentation gaps without editing files. Once you decide what to change,
+you can use separate skills to draft a release note, set up new pages, write
+or update content, and review the changes.
+
+See [Agentic documentation workflow](https://github.com/kemiblueoyes/python-rag-service/blob/3ba2ee806caf4306e4f5c2f4f3ddfc39b6c894d3/doc-infrastructure/README.md#agentic-documentation-workflow).

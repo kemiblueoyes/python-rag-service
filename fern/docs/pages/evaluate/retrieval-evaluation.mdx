@@ -4,11 +4,11 @@ title: Retrieval evaluation
 subtitle: How retrieval evaluation judges chunks, scores the top 5 results, and decides that a case passed.
 description: Review the retrieval evaluation methodology, including relevance judgments, metrics, support-gate evaluation, and expected-empty cases.
 content_type: general_reference
-lifecycle_status: published
+lifecycle_status: review
 topics: [topic-retrieval-evaluation, topic-support-detection]
 components: [component-evaluation-framework, component-retrieval-service]
-related_pages: [RtrvPipe, EvArch, KnLmt, HowEv, EvalRef]
-last_modified: 2026-12-04
+related_pages: [KnLmt, HowEv]
+last_modified: 2026-12-20
 audience: [secondary]
 ---
 
@@ -16,8 +16,8 @@ Retrieval evaluation scores the chunks the current retrieval pipeline returns fo
 defines the relevance judgments, the metrics for the top 5 chunks, how expected-empty cases test the support gate,
 and the rule that marks a case passed.
 
-Apply these checks to a dataset you create for your own indexed content. The project includes an example evaluation
-dataset.
+[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset) for your indexed content before you apply these checks.
+The project includes an example evaluation dataset.
 
 To generate a retrieval report, run `rag_service.commands.evaluate_retrieval`. See [Run the evaluation](/docs/evaluate/run-the-evaluation).
 
@@ -209,8 +209,5 @@ is retrieved.
 
 ## Related pages
 
-- **[Retrieval pipeline](/docs/architecture/retrieval-pipeline)**: See the pipeline the retrieval metrics score, including the support gate.
-- **[Evaluation architecture](/docs/architecture/evaluation-architecture)**: See how the retrieval command fits next to answer evaluation.
 - **[Known limitations](/docs/reference/known-limitations)**: See the retrieval limitations this scoring has already recorded.
 - **[How evaluation works](/docs/evaluate/how-evaluation-works)**: See why retrieval evaluation stays separate from answer evaluation.
-- **[Evaluation framework reference](/docs/reference/evaluation-framework-reference)**: Look up the retrieval report fields the metrics fill.

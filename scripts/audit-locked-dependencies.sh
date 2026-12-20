@@ -57,12 +57,18 @@ audit_python_scope() {
     -o "$exported" \
     >/dev/null
   normalize_requirements "$exported" "$normalized"
+  # Temporary ignores for unpatched transitive orjson advisories (pulled in via
+  # voyageai -> langchain-text-splitters -> langchain-core -> langsmith).
+  # Remove once a patched orjson release is available.
   if ! uv run --frozen --group audit pip-audit \
     --requirement "$normalized" \
     --no-deps \
     --disable-pip \
     --strict \
-    --progress-spinner off
+    --progress-spinner off \
+    --ignore-vuln PYSEC-2026-4403 \
+    --ignore-vuln PYSEC-2026-4405 \
+    --ignore-vuln PYSEC-2026-4406
   then
     status=1
   fi

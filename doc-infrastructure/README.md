@@ -10,7 +10,7 @@ root. Links in this README are relative to `doc-infrastructure/`.
 | --- | --- |
 | Create a guide, tutorial, explanation, or reference page | [Create a page](#create-a-page) |
 | Correct or extend an existing page | [Update an existing page](#update-an-existing-page) |
-| Document a release or user-facing change | [Add a changelog entry](#add-a-changelog-entry) |
+| Decide where to record a change | [Add a changelog entry](#add-a-changelog-entry) |
 | Define a term or review glossary coverage for a feature | [Update terminology and the glossary](#update-terminology-and-the-glossary) |
 | Check documentation after a code or configuration change | [Review drift](#review-drift-docs-sync-audit) |
 | Refresh generated documentation | [Regenerate derived files](#regenerate-derived-files) |
@@ -90,12 +90,34 @@ It applies only approved entries and runs the glossary generator and checks.
 
 ### Document releases: add-changelog-entry
 
-Use [add-changelog-entry](../.agents/skills/add-changelog-entry/SKILL.md) for
-release notes based on PRs, commits, diffs, or supplied context. It follows the
-release-note template, verifies user-facing claims, and normally completes a
-draft in one pass unless staged review is requested. Publication-ready entries
-also require production validation. It does not invent release versions or
-assume that merged code has been deployed.
+Use [add-changelog-entry](../.agents/skills/add-changelog-entry/SKILL.md) to
+assess changes from pull requests, commits, diffs, or supplied context. The
+skill verifies claims, drafts qualifying release notes, and asks for approval
+before marking new entries as published. It flags internal publishing changes
+for you to record separately and leaves the internal changelog unchanged.
+
+### Agentic documentation workflow
+
+These skills support the documentation workflow for a merged product pull
+request. Each one states its own inputs, outputs, and stopping point. They are
+separate from the manual skills above.
+
+- [wf-docs-impact](../.agents/skills/wf-docs-impact/SKILL.md) reports whether
+  documentation or a release note is needed. It does not edit files.
+- [wf-release-note](../.agents/skills/wf-release-note/SKILL.md) drafts one
+  release note, or records that no note is needed.
+- [wf-docs-scaffold](../.agents/skills/wf-docs-scaffold/SKILL.md) creates stubs
+  and navigation for approved new pages, then stops.
+- [wf-docs-author](../.agents/skills/wf-docs-author/SKILL.md) updates existing
+  documentation, outlines a stub, or drafts a page. It reassesses metadata
+  before handoff. Run one mode at a time.
+- [wf-docs-review](../.agents/skills/wf-docs-review/SKILL.md) reviews the
+  affected documentation, including files that are not MDX pages. It
+  independently checks all applicable page metadata and reports findings
+  and coverage without editing files.
+
+Provenance for the workflow skills is recorded in
+[ATTRIBUTIONS.md](agentic-workflow/ATTRIBUTIONS.md).
 
 ### Use a prompt for a narrower task
 
@@ -203,6 +225,12 @@ uv run python -m rag_service.commands.documentation.create_doc_page --help
 5. Add useful links and page relationships. Keep page IDs stable.
 6. Generate dates, preview, and validate using the procedures in this guide.
 
+Reserve `related_pages` and the **Related pages** section for complementary
+reading. Exclude pages linked elsewhere on the page, including links to
+individual sections, prerequisites, and next steps. List the same destinations
+in both places, using registered IDs in frontmatter and published paths in
+the section. Omit both when no pages qualify.
+
 Fern supplies the H1; start MDX bodies at H2. Use published site paths for
 inter-page links and snippets for content that needs a shared source.
 
@@ -212,9 +240,23 @@ Edit the authored source and verify changed claims. Keep its ID stable. If a
 filename, URL, or navigation location changes, update navigation and incoming
 links. If an ID changes, update metadata references and regenerate the registry.
 
-Reassess the description, subtitle, metadata, and related reading when scope
-changes. Use the writing guides and applicable template; the new-page authoring
-skill is not an existing-page editing workflow.
+Use the writing guides and applicable template. After every substantive edit,
+reassess all applicable metadata against the finished page, even if its scope
+and frontmatter haven't changed. Check how the title, subtitle, description,
+audience, content type, topics, components, and type-specific fields describe
+what the reader can learn or do.
+
+Compare [page relationships](content-model.yml) with the visible
+prerequisites, next steps, and related pages. Follow the links to check the
+role each destination serves. If you link a field reference in a procedure,
+remove that destination from both `related_pages` and **Related pages**.
+If it was the last entry, omit both. Keep direct dependencies in
+`prerequisites` and logical follow-up tasks in `next_steps`.
+
+Before handing off for review, correct discrepancies within scope and flag
+others for follow-up. Reviewers independently check every affected page,
+including unchanged metadata. Report pre-existing and new discrepancies,
+which pages you checked, and any gaps in coverage.
 
 Regenerate dates after substantive edits:
 
@@ -230,20 +272,57 @@ relevant date change before publication.
 
 ## Add a changelog entry
 
-Use `fern/docs/pages/changelog/YYYY-MM-DD.mdx` and the release-note template.
-Inspect an existing entry for that date before deciding whether to extend it.
-Preserve existing content and IDs; do not combine unrelated releases merely
-because their dates match.
+Consider each change separately. A single pull request can include changes
+that belong in different places.
 
-Explain user impact under **What's changed**, include applicable breaking
-changes, migration steps, or known issues, and finish with **Related
-documentation**. Add required `tags`; include an application version only when
-verified. The release date in the filename and generated `last_modified` date
-serve different purposes.
+| Where to record the change | What qualifies |
+| --- | --- |
+| [Release notes](../fern/docs/pages/changelog/) | New, changed, or corrected service behavior, substantial improvements to how readers use the docs, and changes to how contributors author, review, validate, generate, preview, or publish docs. |
+| [Internal changelog](CHANGELOG.md) | Changes to the documentation build, deployment, or publishing process that have no observable effect on readers or contributors. Add dated entries newest first. |
+| Git history only | Routine edits and other internal maintenance, such as fixing a typo or refactoring a script without changing its behavior. |
 
-For a new entry, initialize it with `create_doc_page`, then add the subtitle,
-tags, and template body. Fern already reads the directory through its changelog
-tab. Generate dates and validate as for other authored pages.
+For example, a new way to preview diagrams belongs in a release note. A change
+to where the publishing workflow stages the same files belongs in the internal
+changelog if readers and contributors see no difference.
+
+### Write a release note
+
+Use the release date for `fern/docs/pages/changelog/YYYY-MM-DD.mdx`. Extend an
+existing entry only if it covers the same release. Preserve its ID, lifecycle
+status, and unrelated content.
+
+For a new entry, [initialize the page](#initialize-the-page) with
+`create_doc_page`. Start with `lifecycle_status: draft`. Add a subtitle that
+explains the impact and include `tags`. Include `version` only when you can
+verify it. Fern already lists entries in the changelog tab.
+
+Follow the [release note template](templates/release-note.mdx). For one change,
+start with what changed and who it affects. For several changes, give each
+change a descriptive H2. Use H3 for **Action required** or **Known limitations**
+within a change. For a breaking change, explain the impact in the opening
+paragraph.
+
+When a new or updated page explains a change, link to it immediately after
+the description. Link directly to repository guides. Exclude these destinations
+from `related_pages` and **Related pages**. For a planned page, keep only the
+inline placeholder in the draft and record the dependency in the handoff.
+Replace the placeholder with the verified title and published path during
+authoring. Reserve the optional **Related pages** section for additional
+reading across the entire release note.
+
+The status before publication depends on the workflow.
+
+- **Standalone release note**—[add-changelog-entry](../.agents/skills/add-changelog-entry/SKILL.md)
+  keeps a new entry in `draft` while it asks for publication approval and
+  incorporates revisions. After approval, the skill finalizes the entry.
+- **Staged documentation workflow**—[wf-release-note](../.agents/skills/wf-release-note/SKILL.md)
+  sets the entry to `review` when it's ready for editorial and technical
+  review. The skill stops after reporting its findings. The `review` status
+  doesn't grant publication approval.
+
+In both workflows, generate `last_modified` and [validate the entry](#validate-changes)
+before handoff. Wait for explicit publication approval before setting `lifecycle_status`
+to `published`. Then regenerate metadata and run production validation.
 
 ## Update terminology and the glossary
 

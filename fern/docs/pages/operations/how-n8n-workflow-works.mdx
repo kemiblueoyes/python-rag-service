@@ -4,14 +4,14 @@ title: How the n8n workflow works
 subtitle: Follow indexing, retrieval quality decisions, and regression handling.
 description: Understand how the optional n8n workflow coordinates indexing and evaluation jobs, applies retrieval quality policies, and routes failures and regressions.
 content_type: explanation
-lifecycle_status: published
+lifecycle_status: review
 topics: [topic-workflow-automation, topic-retrieval-quality-policy, topic-job-management]
 components: [component-n8n-workflows, component-operations-runner, component-evaluation-framework]
 prerequisites: [OpsOvrvw]
 next_steps: [StUpN8nWkflw]
-related_pages: [OpsRunr, RtrvlEv, KnLmt]
+related_pages: [KnLmt]
 audience: [secondary]
-last_modified: 2026-12-04
+last_modified: 2026-12-20
 ---
 
 The optional n8n workflow keeps WordPress content indexed and checks retrieval
@@ -172,11 +172,18 @@ results for example dataset. Those files show the expected structure.
 They're not a live baseline, and the workflow doesn't load them as the working
 pair. Don't leave `example.*` files next to the working files.
 
-Create an evaluation dataset with queries and expected results for your own
-content, then evaluate it against your indexed content and retrieval configuration.
-After reviewing and approving those results, copy the templates to the working
-filenames and record your own dataset identity and version, metrics, known failed
-cases, and configuration evidence. Don't reuse the example baseline's scores,
+[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset) for your indexed content.
+Then [submit a retrieval evaluation through the operations runner](/docs/operations/run-operations-runner#submit-retrieval-evaluation-and-inspect-reports).
+Review the JSON and Markdown reports. Save the JSON report and the complete response from the
+successful job, including its job ID and `result.retrieval_configuration`.
+
+You can [run the evaluation from the command line](/docs/evaluate/run-the-evaluation)
+to investigate retrieval quality. The reports alone lack the runner job ID and the full
+retrieval configuration you need for the n8n baseline.
+
+If you approve the results, copy the templates to the working filenames. Use the dataset ID,
+version, metrics, failed cases, and configuration evidence from that same runner job.
+Don't reuse the example baseline's scores,
 known failures, or configuration verification as evidence for your own
 deployment. The workflow requires a nonempty `policy_id`; it doesn't require a
 specific value.
@@ -185,10 +192,9 @@ Review your working `retrieval-quality-policy.json` as well. Its metric minimums
 and allowed declines should reflect your quality requirements and evaluation
 results. Keep the files compatible with the workflow: its **Compare retrieval
 quality** step supports schema version 1 and policy version 1. It compares each
-new evaluation with your approved baseline using those rules. See
-[Run the evaluation](/docs/evaluate/run-the-evaluation) for dataset and evaluation
-setup, and [Set up n8n workflow](/docs/operations/set-up-n8n-workflow#prepare-and-verify-your-policy-and-baseline)
-to create the working files.
+new evaluation with your approved baseline using those rules.
+[Set up n8n workflow](/docs/operations/set-up-n8n-workflow#prepare-and-verify-your-policy-and-baseline)
+explains how to create the working policy and baseline files.
 
 ### Establish whether results can be compared
 
@@ -345,9 +351,5 @@ connection, policy files, scheduling, Jira reporting, and failure alerts.
 
 ## Related pages
 
-- **[Run the operations runner](/docs/operations/run-operations-runner)**: Submit
-  jobs directly, inspect their results, and understand retry behavior.
-- **[Retrieval evaluation](/docs/evaluate/retrieval-evaluation)**: Interpret the
-  metrics and test case outcomes used in quality decisions.
 - **[Known limitations](/docs/reference/known-limitations)**: Review operational
   constraints affecting concurrent jobs, recovery, and storage.

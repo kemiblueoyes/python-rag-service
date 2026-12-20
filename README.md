@@ -36,6 +36,7 @@ Search requires Python 3.12, [uv](https://docs.astral.sh/uv/), a Voyage AI API k
 | Search indexed content | [Search documentation](https://python-rag-service.docs.buildwithfern.com/docs/search-and-answer/search-documentation) |
 | Generate answers from indexed content | [Generate grounded answers](https://python-rag-service.docs.buildwithfern.com/docs/search-and-answer/generate-grounded-answers) |
 | Add the WordPress client | [Integrate with WordPress](https://python-rag-service.docs.buildwithfern.com/docs/integrate/integrate-with-wordpress) |
+| Prepare test cases for your index | [Create an evaluation dataset](https://python-rag-service.docs.buildwithfern.com/docs/evaluate/create-an-evaluation-dataset) |
 | Evaluate retrieval and answers | [Run the evaluation](https://python-rag-service.docs.buildwithfern.com/docs/evaluate/run-the-evaluation) |
 | Automate indexing and retrieval evaluation | [Operations overview](https://python-rag-service.docs.buildwithfern.com/docs/operations/overview) · [Run the operations runner](https://python-rag-service.docs.buildwithfern.com/docs/operations/run-operations-runner) · [Set up the n8n workflow](https://python-rag-service.docs.buildwithfern.com/docs/operations/set-up-n8n-workflow) · [How the n8n workflow works](https://python-rag-service.docs.buildwithfern.com/docs/operations/how-n8n-workflow-works) |
 
@@ -73,9 +74,9 @@ See the [operations runner guide](https://python-rag-service.docs.buildwithfern.
 
 The evaluation framework measures retrieval and answer quality separately using versioned datasets, automated checks, and human review.
 
-Create an evaluation dataset for your own indexed content to measure retrieval relevance, source coverage, unsupported-query handling, and answer quality. The repository includes an example dataset based on content from The Doc Landscape.
+[Create an evaluation dataset](https://python-rag-service.docs.buildwithfern.com/docs/evaluate/create-an-evaluation-dataset) from local chunks and candidate cases you write yourself or draft with the `create-evaluation-dataset` skill. Review the sources and expected answers before installing the dataset. The bundled example uses content from The Doc Landscape.
 
-See [Run the evaluation](https://python-rag-service.docs.buildwithfern.com/docs/evaluate/run-the-evaluation) to prepare a dataset, run evaluations, and generate reports. The [retrieval failure analysis](docs/evaluation/retrieval-failure-analysis.md) documents the experiments that led to the current retrieval pipeline.
+See [Run the evaluation](https://python-rag-service.docs.buildwithfern.com/docs/evaluate/run-the-evaluation) to generate reports on retrieval relevance, source coverage, unsupported-query handling, and answer quality. The [retrieval failure analysis](docs/evaluation/retrieval-failure-analysis.md) documents the experiments that led to the current retrieval pipeline.
 
 ## Documentation engineering
 
@@ -114,6 +115,11 @@ Audit the locked Python and npm dependencies with:
 bash scripts/audit-locked-dependencies.sh
 ```
 
+The Python audit skips three advisories for the transitive dependency `orjson`.
+A passing audit doesn't tell you whether those advisories still apply. See the
+[audit script](scripts/audit-locked-dependencies.sh) for the advisory IDs,
+the dependency chain, and when to remove the exclusions.
+
 ## Repository guide
 
 | Path | Contents |
@@ -123,7 +129,7 @@ bash scripts/audit-locked-dependencies.sh
 | [`clients/wordpress/`](clients/wordpress/) | WordPress reference client and its tests |
 | [`tests/`](tests/) | Python service and documentation-tool tests |
 | [`automation/n8n/`](automation/n8n/) | Indexing, retrieval-quality, Jira regression, and failure-alert workflows. [`policies/README.md`](automation/n8n/policies/README.md) explains the example policy files and how to create your working baseline and policy |
-| [`evaluation/`](evaluation/) | Example evaluation dataset and output directory for generated reports |
+| [`evaluation/`](evaluation/) | [Candidate template](evaluation/datasets/candidates.template.json), example evaluation dataset, and generated reports |
 | [`fern/`](fern/) | Published documentation source and Fern configuration |
 | [`doc-infrastructure/`](doc-infrastructure/) | [Maintainer guide](doc-infrastructure/README.md), content model, templates, style, terminology, technical-accuracy and Fern platform rules, Mermaid palette, and page registry |
 | [`docs/design/`](docs/design/) | Project design, implementation roadmap, and architecture decisions |

@@ -4,11 +4,11 @@ title: Known limitations
 subtitle: Constraints, practical effects, and available mitigations in the current implementation.
 description: Review known limitations of the current RAG service implementation, their observed effects, and constraints.
 content_type: general_reference
-lifecycle_status: published
+lifecycle_status: review
 topics: [topic-limitations]
 components: [component-wordpress-connector, component-indexing-pipeline, component-retrieval-service, component-answer-generation-service, component-public-api, component-evaluation-framework, component-operations-runner, component-n8n-workflows]
-related_pages: [SysArch, RtrvPipe, AnsGenCit]
-last_modified: 2026-12-04
+related_pages: [SysArch, RtrvPipe]
+last_modified: 2026-12-20
 audience: [primary, secondary]
 ---
 
@@ -192,7 +192,7 @@ They don't establish quality for other corpora or query patterns.
 
 Human review of generated answers from a single evaluation run doesn't measure consistency across repeated generation runs.
 
-Create an evaluation dataset with representative queries, source judgments, and answer expectations for your own indexed content.
+[Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset) with representative queries, source judgments, and answer expectations for your own indexed content.
 See [Run the evaluation](/docs/evaluate/run-the-evaluation) to generate your own reports.
 
 ### Content edits can invalidate evaluation judgments
@@ -211,4 +211,3 @@ for recovery steps and matching tradeoffs.
 
 - **[System architecture](/docs/architecture/system-architecture)**: Understand component responsibilities and integration boundaries.
 - **[Retrieval pipeline](/docs/architecture/retrieval-pipeline)**: Review candidate selection, reranking, and the support gate.
-- **[Answer generation and citations](/docs/architecture/answer-generation-and-citations)**: Review context assembly and application-side citation checks.

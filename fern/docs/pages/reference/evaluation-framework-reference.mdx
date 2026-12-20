@@ -4,23 +4,44 @@ title: Evaluation framework reference
 subtitle: Look up dataset fields, source judgments, result fields, and the metadata that identifies a human review's answer run.
 description: Look up evaluation dataset fields, case categories, source judgments, result fields, and report and human-review metadata.
 content_type: general_reference
-lifecycle_status: published
+lifecycle_status: review
 topics: [topic-evaluation]
 components: [component-evaluation-framework]
-related_pages: [EvArch, HowEv, RtrvlEv, AnsEv]
-last_modified: 2026-12-02
+related_pages: [EvArch, HowEv]
+last_modified: 2026-12-20
 audience: [secondary]
 ---
 
 Use this reference to look up the fields and labels used in evaluation datasets, generated reports, and human reviews.
 It defines case categories, source judgments, and the metadata used to match a human review to a saved answer run.
 
-Retrieval and answer evaluation read test cases from `evaluation/datasets/baseline.json`.
+Retrieval and answer evaluation read the completed dataset from `evaluation/datasets/baseline.json`.
+The dataset field tables describe that file and the bundled example. If you're building a draft
+from local chunks, see [Candidate input requirements](#candidate-input-requirements).
 
-Create your own dataset for your indexed content and user questions, with its own ID, version, source judgments,
-and answer expectations. [Run the evaluation](/docs/evaluate/run-the-evaluation#prepare-your-dataset) explains how
-to prepare it. The fields on this page apply to both your dataset and the bundled example, and distinguish
-stored expectations from recorded results.
+## Candidate input requirements
+
+The `create_evaluation_dataset` command reads a dataset candidate file through `--candidates`.
+Start with `evaluation/datasets/candidates.template.json`. The candidate file uses the
+[dataset and case fields](#dataset-and-case-fields) with the following additional rules.
+
+| Field | Requirement for candidates |
+| --- | --- |
+| `dataset_id`, `version` | Each must contain at least one non-whitespace character. |
+| `cases` | Include at least one case. Each case needs a unique `id`. Both `id` and `query` must contain non-whitespace text. |
+| `retrieval.relevant_sources` | Each entry requires a `chunk_id` and accepts an optional `role` of `primary` (default) or `supporting`. Include at least one primary source when you expect results. |
+| `retrieval.nonrelevant_sources` | Each entry must contain only a `chunk_id`. |
+| `retrieval.expect_empty` | If `true`, leave `relevant_sources` empty and set `answer.expected_sufficient_evidence` to `false`. |
+| `answer` | Every case needs an object with `expected_sufficient_evidence` set to `true` or `false`. |
+| `answer.required_points` | For sufficient evidence, supply at least one point. Every point must contain non-whitespace text. For insufficient evidence, omit the field or use `[]`. |
+
+Each `chunk_id` must match a chunk in the local chunk file. The file must contain at least one
+chunk, and each ID must be unique. The command looks up `document_id`, `title`, and `heading_path`
+for both source lists. It rejects candidate entries that include these fields.
+
+For example, a relevant source in a candidate file can be as short as `{"chunk_id": "chunk-456"}`.
+Replace `chunk-456` with an ID from your file. [Create an evaluation dataset](/docs/evaluate/create-an-evaluation-dataset)
+explains how to build and review the draft.
 
 ## Dataset and case fields
 
@@ -137,7 +158,9 @@ the service produced.
 The answer report stores it as `actual_sufficient_evidence`. `sufficiency_correct` is true when that value matches
 expected_sufficient_evidence.
 
-The dataset model doesn't require `expect_empty` and `expected_sufficient_evidence` to agree.
+The completed dataset model checks the retrieval and answer expectations independently.
+For [candidate input](#candidate-input-requirements), the creation command rejects a case that
+sets both `expect_empty` and `expected_sufficient_evidence` to `true`.
 The bundled example dataset pairs them as shown in this table.
 
 | Example dataset case | `expect_empty` | `expected_sufficient_evidence` |
@@ -174,15 +197,7 @@ Citation comparison uses `chunk_id` only. A relevant source with `chunk_id` `nul
 `category` accepts these values. The label doesn't set `expect_empty`. Only `multi_section` changes a success rule:
 retrieval success for that category requires every primary source. [Retrieval evaluation](/docs/evaluate/retrieval-evaluation) defines the rule.
 
-| Value | What the label means |
-| --- | --- |
-| `exact_answer` | The query targets a specific documented point. |
-| `synonym` | The query is a meaning-based match, and its wording can differ from the source. |
-| `ambiguous` | The query has more than one plausible reading. |
-| `confusable` | A nearby subject is easy to mix up with the right source. |
-| `multi_section` | The query depends on more than one primary source. |
-| `updated_content` | The expected sources come from revised content in the current index. |
-| `unanswerable` | An expected-empty case. The indexed documentation doesn't contain an answer. |
+<Markdown src="/docs/snippets/case-categories.mdx" />
 
 ## Report and review metadata
 
@@ -340,7 +355,7 @@ apply the four dimensions.
 
 - **Allowed fields:** Dataset and human-review files can contain only the fields documented on this page. Loading either file
   fails if it contains an unknown field.
-- **Empty datasets:** A dataset can load with an empty `cases` array, but retrieval evaluation requires at least one case.
+- **Empty datasets:** A completed dataset can load with an empty `cases` array, but retrieval evaluation requires at least one case.
 - **Query text:** Queries must contain non-whitespace text to run retrieval.
 - **Source identity:** The check for duplicate sources compares document ID, heading path, and chunk ID together. Retrieval
   matching uses `chunk_id` alone when that field has a value. Two relevant sources can share a chunk ID and
@@ -352,5 +367,3 @@ apply the four dimensions.
 
 - **[Evaluation architecture](/docs/architecture/evaluation-architecture)**: See how the dataset, commands, and result artifacts connect.
 - **[How evaluation works](/docs/evaluate/how-evaluation-works)**: See why retrieval, answer, and human review stay separate.
-- **[Retrieval evaluation](/docs/evaluate/retrieval-evaluation)**: Look up retrieval metric definitions and the case success rule.
-- **[Answer evaluation](/docs/evaluate/answer-evaluation)**: Look up citation rules and the qualitative review dimensions.

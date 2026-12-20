@@ -52,7 +52,7 @@ The authoring request should provide new or updated values for:
 - `components`, when applicable
 - `prerequisites`, when applicable
 - `next_steps`, when applicable
-- `related_pages`, when applicable
+- `related_pages` for complementary pages only. Match the **Related pages** section, exclude pages linked elsewhere and omit both when none qualify.
 - `lifecycle_status`
 - relevant product/source material
 - any type-specific metadata that cannot be derived from an authoritative source
