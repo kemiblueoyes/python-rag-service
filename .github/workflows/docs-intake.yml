@@ -1,0 +1,59 @@
+name: Documentation intake
+
+on:
+  pull_request:
+    types: [closed]
+    branches: [dev]
+  # GitHub requires this workflow on the default branch to enable dispatch.
+  # Select a ref containing the current collector, even for historical PRs.
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: Previously merged pull request number
+        required: true
+        type: string
+      dry_run:
+        description: Dry run (required for PRs merged outside dev)
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  evidence:
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Consumers must require job success and ready == 'true'. Any future
+    # mutation must use the effective dry_run output, never the dispatch input.
+    # Only dry_run == 'false' permits writes. This job is always read-only.
+    outputs:
+      ready: ${{ steps.collect.outputs.ready }}
+      dry_run: ${{ steps.collect.outputs.dry_run }}
+    steps:
+      - name: Check out workflow implementation and full history
+        uses: actions/checkout@v7
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+
+      - name: Collect and verify merged changes
+        id: collect
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: python -I scripts/docs_intake.py
+
+      - name: Save evidence or failure report
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: docs-intake-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/docs-intake.json
+          if-no-files-found: error
