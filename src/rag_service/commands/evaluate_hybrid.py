@@ -4,7 +4,7 @@ This experiment:
 - Retrieves 20 semantic candidates without the current 0.50 cutoff.
 - Retrieves 20 BM25 candidates from the full Qdrant chunk corpus.
 - Combines both ranked lists with Reciprocal Rank Fusion (RRF).
-- Evaluates the top five fused results against the gold dataset.
+- Evaluates the highest-ranked fused results against the gold dataset.
 - Records vector rank/score, BM25 rank/score, and fused RRF score.
 - Does not apply or invent an RRF score cutoff.
 - Labels expected-empty cases CUTOFF NOT EVALUATED.
@@ -23,6 +23,7 @@ from qdrant_client import QdrantClient
 from rag_service.config import settings
 from rag_service.embeddings import create_embedding_provider
 from rag_service.evaluation.dataset import load_evaluation_dataset
+from rag_service.evaluation.experiment_reports import build_answerable_summary
 from rag_service.evaluation.models import (
     EvaluationCase,
     GoldSource,
@@ -43,7 +44,6 @@ JSON_OUTPUT_PATH = OUTPUT_DIRECTORY / "hybrid_evaluation.json"
 MARKDOWN_OUTPUT_PATH = OUTPUT_DIRECTORY / "hybrid_evaluation.md"
 
 CANDIDATE_DEPTH = 20
-EVALUATION_DEPTH = 5
 RRF_K = 60
 SCROLL_BATCH_SIZE = 256
 
@@ -56,13 +56,6 @@ class _HybridCandidate:
     bm25_rank: int | None = None
     bm25_score: float | None = None
     rrf_score: float = 0.0
-
-
-def _format_percentage(value: float | None) -> str:
-    if value is None:
-        return "N/A"
-
-    return f"{value * 100:.1f}%"
 
 
 def _document_for_bm25(chunk: DocumentChunk) -> str:
@@ -285,49 +278,6 @@ def _case_passed(
     return evaluation.hit_at_k
 
 
-def _summarize_answerable(
-    evaluations: list[RetrievalEvaluationResult],
-    passed_count: int,
-) -> dict[str, Any]:
-    if not evaluations:
-        raise ValueError(
-            "At least one answerable evaluation is required."
-        )
-
-    precision_values = [
-        evaluation.precision_at_k
-        for evaluation in evaluations
-        if evaluation.precision_at_k is not None
-    ]
-
-    return {
-        "answerable_cases": len(evaluations),
-        "successful_answerable_cases": passed_count,
-        "answerable_success_rate": passed_count / len(evaluations),
-        "primary_hit_rate_at_5": (
-            sum(evaluation.hit_at_k for evaluation in evaluations)
-            / len(evaluations)
-        ),
-        "mean_precision_at_5": (
-            sum(precision_values) / len(precision_values)
-            if precision_values
-            else None
-        ),
-        "precision_evaluable_cases": len(precision_values),
-        "mean_recall_at_5": (
-            sum(evaluation.recall_at_k for evaluation in evaluations)
-            / len(evaluations)
-        ),
-        "mean_reciprocal_rank": (
-            sum(
-                evaluation.reciprocal_rank
-                for evaluation in evaluations
-            )
-            / len(evaluations)
-        ),
-    }
-
-
 def _format_optional_rank(value: int | None) -> str:
     return str(value) if value is not None else "—"
 
@@ -338,6 +288,8 @@ def _format_optional_score(value: float | None) -> str:
 
 def main() -> None:
     """Run hybrid vector + BM25 evaluation across the gold dataset."""
+
+    depth = settings.evaluation_depth
 
     if not settings.voyage_api_key:
         raise ValueError("VOYAGE_API_KEY must be configured.")
@@ -394,7 +346,7 @@ def main() -> None:
             vector_candidates,
             bm25_candidates,
         )
-        top_candidates = fused_candidates[:EVALUATION_DEPTH]
+        top_candidates = fused_candidates[:depth]
 
         hybrid_results = [
             RetrievalResult(
@@ -436,7 +388,7 @@ def main() -> None:
             evaluation = evaluate_retrieval_case(
                 case,
                 hybrid_results,
-                k=EVALUATION_DEPTH,
+                k=depth,
             )
             passed = _case_passed(case, evaluation)
             answerable_evaluations.append(evaluation)
@@ -461,9 +413,10 @@ def main() -> None:
             }
         )
 
-    summary = _summarize_answerable(
+    summary, summary_markdown = build_answerable_summary(
         answerable_evaluations,
         passed_answerable_count,
+        k=depth,
     )
     generated_at = datetime.now(UTC).isoformat()
 
@@ -476,7 +429,7 @@ def main() -> None:
         "corpus_size": len(chunks),
         "vector_candidate_depth": CANDIDATE_DEPTH,
         "bm25_candidate_depth": CANDIDATE_DEPTH,
-        "evaluation_depth": EVALUATION_DEPTH,
+        "evaluation_depth": depth,
         "fusion_method": "reciprocal_rank_fusion",
         "rrf_k": RRF_K,
         "rrf_score_cutoff": None,
@@ -518,7 +471,7 @@ def main() -> None:
         "",
         f"RRF constant: `{RRF_K}`",
         "",
-        f"Fused results evaluated: `{EVALUATION_DEPTH}`",
+        f"Evaluation depth: `{depth}`",
         "",
         "**RRF score cutoff:** Not applied",
         "",
@@ -527,41 +480,7 @@ def main() -> None:
             "because no RRF score cutoff has been chosen."
         ),
         "",
-        "## Answerable-case summary",
-        "",
-        (
-            "- Answerable cases: "
-            f"**{summary['answerable_cases']}**"
-        ),
-        (
-            "- Successful answerable cases: "
-            f"**{summary['successful_answerable_cases']}**"
-        ),
-        (
-            "- Answerable success rate: "
-            f"**{_format_percentage(summary['answerable_success_rate'])}**"
-        ),
-        (
-            "- Primary hit rate@5: "
-            f"**{_format_percentage(summary['primary_hit_rate_at_5'])}**"
-        ),
-        (
-            "- Mean precision@5: "
-            f"**{_format_percentage(summary['mean_precision_at_5'])}**"
-        ),
-        (
-            "- Precision-evaluable answerable cases: "
-            f"**{summary['precision_evaluable_cases']}"
-            f"/{summary['answerable_cases']}**"
-        ),
-        (
-            "- Mean recall@5: "
-            f"**{_format_percentage(summary['mean_recall_at_5'])}**"
-        ),
-        (
-            "- Mean reciprocal rank: "
-            f"**{summary['mean_reciprocal_rank']:.3f}**"
-        ),
+        *summary_markdown,
         "",
         "## Case results",
         "",
@@ -620,7 +539,7 @@ def main() -> None:
             markdown.extend(
                 [
                     (
-                        "**Primary hit@5:** "
+                        f"**Primary hit@{depth}:** "
                         f"`{str(evaluation_report['hit_at_k']).lower()}`"
                     ),
                     "",
@@ -629,7 +548,7 @@ def main() -> None:
                         f"`{evaluation_report['primary_retrieved_count']}`"
                     ),
                     "",
-                    f"**Precision@5:** {precision_display}",
+                    f"**Precision@{depth}:** {precision_display}",
                     "",
                     (
                         "**Retrieval judgments:** "
@@ -640,7 +559,7 @@ def main() -> None:
                     ),
                     "",
                     (
-                        "**Recall@5:** "
+                        f"**Recall@{depth}:** "
                         f"`{evaluation_report['recall_at_k']:.3f}`"
                     ),
                     "",

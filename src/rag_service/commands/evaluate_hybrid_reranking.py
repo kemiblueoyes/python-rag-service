@@ -5,7 +5,7 @@ This experiment:
 - Retrieves 20 BM25 candidates from the full Qdrant chunk corpus.
 - Combines both ranked lists with Reciprocal Rank Fusion (RRF).
 - Sends the top 20 fused candidates to Voyage reranking.
-- Evaluates the raw top five reranked results against the gold dataset.
+- Evaluates the top reranked results against the gold dataset.
 - Applies a provisional 0.70 query-level support gate after reranking.
 - Keeps raw reranked results in the report for failure analysis.
 - Records vector, BM25, RRF, and rerank ranks/scores.
@@ -24,6 +24,7 @@ from qdrant_client import QdrantClient
 from rag_service.config import settings
 from rag_service.embeddings import create_embedding_provider
 from rag_service.evaluation.dataset import load_evaluation_dataset
+from rag_service.evaluation.experiment_reports import build_answerable_summary
 from rag_service.evaluation.models import (
     EvaluationCase,
     GoldSource,
@@ -46,7 +47,6 @@ MARKDOWN_OUTPUT_PATH = OUTPUT_DIRECTORY / "hybrid_reranking_evaluation.md"
 VECTOR_CANDIDATE_DEPTH = 20
 BM25_CANDIDATE_DEPTH = 20
 RERANK_CANDIDATE_DEPTH = 20
-EVALUATION_DEPTH = 5
 RRF_K = 60
 RERANK_MODEL = "rerank-2.5"
 RERANK_SCORE_CUTOFF = 0.70
@@ -416,51 +416,10 @@ def _summarize_support_gate(
     }
 
 
-def _summarize_answerable(
-    evaluations: list[RetrievalEvaluationResult],
-    passed_count: int,
-) -> dict[str, Any]:
-    if not evaluations:
-        raise ValueError(
-            "At least one answerable evaluation is required."
-        )
-
-    precision_values = [
-        evaluation.precision_at_k
-        for evaluation in evaluations
-        if evaluation.precision_at_k is not None
-    ]
-
-    return {
-        "answerable_cases": len(evaluations),
-        "successful_answerable_cases": passed_count,
-        "answerable_success_rate": passed_count / len(evaluations),
-        "primary_hit_rate_at_5": (
-            sum(evaluation.hit_at_k for evaluation in evaluations)
-            / len(evaluations)
-        ),
-        "mean_precision_at_5": (
-            sum(precision_values) / len(precision_values)
-            if precision_values
-            else None
-        ),
-        "precision_evaluable_cases": len(precision_values),
-        "mean_recall_at_5": (
-            sum(evaluation.recall_at_k for evaluation in evaluations)
-            / len(evaluations)
-        ),
-        "mean_reciprocal_rank": (
-            sum(
-                evaluation.reciprocal_rank
-                for evaluation in evaluations
-            )
-            / len(evaluations)
-        ),
-    }
-
-
 def main() -> None:
     """Run hybrid retrieval followed by Voyage reranking."""
+
+    depth = settings.evaluation_depth
 
     if not settings.voyage_api_key:
         raise ValueError("VOYAGE_API_KEY must be configured.")
@@ -546,7 +505,7 @@ def main() -> None:
                 documents,
                 model=RERANK_MODEL,
                 top_k=min(
-                    EVALUATION_DEPTH,
+                    depth,
                     len(rerank_candidates),
                 ),
             )
@@ -626,7 +585,7 @@ def main() -> None:
             evaluation = evaluate_retrieval_case(
                 case,
                 reranked_results,
-                k=EVALUATION_DEPTH,
+                k=depth,
             )
             passed = _case_passed(case, evaluation)
             answerable_evaluations.append(evaluation)
@@ -658,9 +617,10 @@ def main() -> None:
             }
         )
 
-    summary = _summarize_answerable(
+    summary, summary_markdown = build_answerable_summary(
         answerable_evaluations,
         passed_answerable_count,
+        k=depth,
     )
     support_gate_summary = _summarize_support_gate(
         case_reports
@@ -689,7 +649,7 @@ def main() -> None:
         "fusion_method": "reciprocal_rank_fusion",
         "rrf_k": RRF_K,
         "rerank_candidate_depth": RERANK_CANDIDATE_DEPTH,
-        "evaluation_depth": EVALUATION_DEPTH,
+        "evaluation_depth": depth,
         "rerank_score_cutoff": RERANK_SCORE_CUTOFF,
         "total_rerank_tokens": total_rerank_tokens,
         "summary": summary,
@@ -744,7 +704,7 @@ def main() -> None:
             f"`{RERANK_CANDIDATE_DEPTH}`"
         ),
         "",
-        f"Reranked results evaluated: `{EVALUATION_DEPTH}`",
+        f"Evaluation depth: `{depth}`",
         "",
         f"Total rerank tokens: `{total_rerank_tokens}`",
         "",
@@ -759,41 +719,7 @@ def main() -> None:
             "cutoff, the query has no qualifying results."
         ),
         "",
-        "## Answerable-case summary",
-        "",
-        (
-            "- Answerable cases: "
-            f"**{summary['answerable_cases']}**"
-        ),
-        (
-            "- Successful answerable cases: "
-            f"**{summary['successful_answerable_cases']}**"
-        ),
-        (
-            "- Answerable success rate: "
-            f"**{_format_percentage(summary['answerable_success_rate'])}**"
-        ),
-        (
-            "- Primary hit rate@5: "
-            f"**{_format_percentage(summary['primary_hit_rate_at_5'])}**"
-        ),
-        (
-            "- Mean precision@5: "
-            f"**{_format_percentage(summary['mean_precision_at_5'])}**"
-        ),
-        (
-            "- Precision-evaluable answerable cases: "
-            f"**{summary['precision_evaluable_cases']}"
-            f"/{summary['answerable_cases']}**"
-        ),
-        (
-            "- Mean recall@5: "
-            f"**{_format_percentage(summary['mean_recall_at_5'])}**"
-        ),
-        (
-            "- Mean reciprocal rank: "
-            f"**{summary['mean_reciprocal_rank']:.3f}**"
-        ),
+        *summary_markdown,
         "",
         "## Support-gate summary",
         "",
@@ -908,7 +834,7 @@ def main() -> None:
             markdown.extend(
                 [
                     (
-                        "**Primary hit@5:** "
+                        f"**Primary hit@{depth}:** "
                         f"`{str(evaluation_report['hit_at_k']).lower()}`"
                     ),
                     "",
@@ -917,7 +843,7 @@ def main() -> None:
                         f"`{evaluation_report['primary_retrieved_count']}`"
                     ),
                     "",
-                    f"**Precision@5:** {precision_display}",
+                    f"**Precision@{depth}:** {precision_display}",
                     "",
                     (
                         "**Retrieval judgments:** "
@@ -928,7 +854,7 @@ def main() -> None:
                     ),
                     "",
                     (
-                        "**Recall@5:** "
+                        f"**Recall@{depth}:** "
                         f"`{evaluation_report['recall_at_k']:.3f}`"
                     ),
                     "",
