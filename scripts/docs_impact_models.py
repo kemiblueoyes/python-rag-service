@@ -204,6 +204,7 @@ class ImpactConclusions(Record):
 
     @model_validator(mode="after")
     def check_classification(self) -> Self:
+        has_needed_finding = any(f.classification == "Needed" for f in self.findings)
         if self.classification == "Not needed":
             if self.findings or self.release_note.recommendation != "not needed":
                 raise ValueError(
@@ -214,9 +215,13 @@ class ImpactConclusions(Record):
                 raise ValueError(
                     "no_documentation_impact must explain a 'Not needed' result"
                 )
-        elif self.classification != "Needed" and any(
-            f.classification == "Needed" for f in self.findings
-        ):
+        elif self.classification == "Needed":
+            if not has_needed_finding and self.release_note.recommendation != "needed":
+                raise ValueError(
+                    "classification 'Needed' requires a 'Needed' finding or "
+                    "release_note.recommendation 'needed'"
+                )
+        elif has_needed_finding:
             raise ValueError("classification must be 'Needed' for a 'Needed' finding")
         return self
 

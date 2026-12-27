@@ -129,6 +129,40 @@ def test_potential_impact_and_uncertain_note(report):
         ImpactAssessment.model_validate(report)
 
 
+@pytest.mark.parametrize("model", [ImpactConclusions, ImpactAssessment])
+@pytest.mark.parametrize(
+    ("finding", "recommendation", "valid"),
+    [
+        (None, "not needed", False),
+        (None, "uncertain", False),
+        (None, "needed", True),
+        ("Potentially needed", "not needed", False),
+        ("Potentially needed", "uncertain", False),
+        ("Potentially needed", "needed", True),
+        ("Needed", "not needed", True),
+        ("Needed", "uncertain", True),
+        ("Needed", "needed", True),
+    ],
+)
+def test_needed_requires_actionable_work(report, model, finding, recommendation, valid):
+    if model is ImpactConclusions:
+        del report["scope"], report["schema_version"]
+    report["classification"] = "Needed"
+    if finding is None:
+        report["findings"] = []
+    else:
+        report["findings"][0]["classification"] = finding
+    report["release_note"]["recommendation"] = recommendation
+    if recommendation == "uncertain":
+        report["release_note"]["uncertainty"] = "The intended audience is unclear."
+
+    if valid:
+        model.model_validate(report)
+    else:
+        with pytest.raises(ValidationError, match="requires a 'Needed' finding or"):
+            model.model_validate(report)
+
+
 def test_release_note_only_and_no_impact(report):
     report.update(findings=[], no_documentation_impact=[])
     assert (
