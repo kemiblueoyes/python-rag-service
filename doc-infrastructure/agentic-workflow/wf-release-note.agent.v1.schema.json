@@ -1,0 +1,159 @@
+{
+  "$defs": {
+    "FileReference": {
+      "additionalProperties": false,
+      "description": "Cite one passage. Explain unavailable links in the description.",
+      "properties": {
+        "path": {
+          "pattern": "\\S",
+          "title": "Path",
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 1,
+          "title": "Start Line",
+          "type": "integer"
+        },
+        "end_line": {
+          "minimum": 1,
+          "title": "End Line",
+          "type": "integer"
+        },
+        "tree": {
+          "enum": [
+            "merged revision",
+            "working tree"
+          ],
+          "title": "Tree",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "description": {
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "start_line",
+        "end_line",
+        "tree",
+        "url",
+        "description"
+      ],
+      "title": "FileReference",
+      "type": "object"
+    },
+    "Placeholder": {
+      "additionalProperties": false,
+      "properties": {
+        "line": {
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "intended_destination": {
+          "pattern": "\\S",
+          "title": "Intended Destination",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "intended_destination"
+      ],
+      "title": "Placeholder",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "outcome": {
+      "enum": [
+        "drafted",
+        "not_needed",
+        "needs_clarification"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "justification": {
+      "pattern": "\\S",
+      "title": "Justification",
+      "type": "string"
+    },
+    "content": {
+      "anyOf": [
+        {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Content"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/FileReference"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "related_documentation": {
+      "items": {
+        "$ref": "#/$defs/FileReference"
+      },
+      "title": "Related Documentation",
+      "type": "array"
+    },
+    "unresolved_placeholders": {
+      "items": {
+        "$ref": "#/$defs/Placeholder"
+      },
+      "title": "Unresolved Placeholders",
+      "type": "array"
+    },
+    "unresolved_questions": {
+      "items": {
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Unresolved Questions",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    }
+  },
+  "required": [
+    "outcome",
+    "justification",
+    "content",
+    "evidence",
+    "related_documentation",
+    "unresolved_placeholders",
+    "unresolved_questions",
+    "limitations"
+  ],
+  "title": "Proposal",
+  "type": "object"
+}

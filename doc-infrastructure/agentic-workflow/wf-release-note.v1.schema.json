@@ -1,0 +1,270 @@
+{
+  "$defs": {
+    "AssessmentReference": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "maximum": 1,
+          "minimum": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "sha256"
+      ],
+      "title": "AssessmentReference",
+      "type": "object"
+    },
+    "FileReference": {
+      "additionalProperties": false,
+      "description": "Cite one passage. Explain unavailable links in the description.",
+      "properties": {
+        "path": {
+          "pattern": "\\S",
+          "title": "Path",
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 1,
+          "title": "Start Line",
+          "type": "integer"
+        },
+        "end_line": {
+          "minimum": 1,
+          "title": "End Line",
+          "type": "integer"
+        },
+        "tree": {
+          "enum": [
+            "merged revision",
+            "working tree"
+          ],
+          "title": "Tree",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "description": {
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "start_line",
+        "end_line",
+        "tree",
+        "url",
+        "description"
+      ],
+      "title": "FileReference",
+      "type": "object"
+    },
+    "Placeholder": {
+      "additionalProperties": false,
+      "properties": {
+        "line": {
+          "minimum": 1,
+          "title": "Line",
+          "type": "integer"
+        },
+        "intended_destination": {
+          "pattern": "\\S",
+          "title": "Intended Destination",
+          "type": "string"
+        }
+      },
+      "required": [
+        "line",
+        "intended_destination"
+      ],
+      "title": "Placeholder",
+      "type": "object"
+    },
+    "PullRequestScope": {
+      "additionalProperties": false,
+      "properties": {
+        "pr_number": {
+          "minimum": 1,
+          "title": "Pr Number",
+          "type": "integer"
+        },
+        "pr_url": {
+          "pattern": "\\S",
+          "title": "Pr Url",
+          "type": "string"
+        },
+        "target_branch": {
+          "pattern": "\\S",
+          "title": "Target Branch",
+          "type": "string"
+        },
+        "merged_revision": {
+          "pattern": "^[a-f0-9]{40}$",
+          "title": "Merged Revision",
+          "type": "string"
+        },
+        "comparison_range": {
+          "pattern": "^[a-f0-9]{40}\\.\\.[a-f0-9]{40}$",
+          "title": "Comparison Range",
+          "type": "string"
+        },
+        "changed_file_count": {
+          "minimum": 1,
+          "title": "Changed File Count",
+          "type": "integer"
+        }
+      },
+      "required": [
+        "pr_number",
+        "pr_url",
+        "target_branch",
+        "merged_revision",
+        "comparison_range",
+        "changed_file_count"
+      ],
+      "title": "PullRequestScope",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "outcome": {
+      "enum": [
+        "drafted",
+        "not_needed",
+        "needs_clarification"
+      ],
+      "title": "Outcome",
+      "type": "string"
+    },
+    "justification": {
+      "pattern": "\\S",
+      "title": "Justification",
+      "type": "string"
+    },
+    "content": {
+      "anyOf": [
+        {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Content"
+    },
+    "evidence": {
+      "items": {
+        "$ref": "#/$defs/FileReference"
+      },
+      "title": "Evidence",
+      "type": "array"
+    },
+    "related_documentation": {
+      "items": {
+        "$ref": "#/$defs/FileReference"
+      },
+      "title": "Related Documentation",
+      "type": "array"
+    },
+    "unresolved_placeholders": {
+      "items": {
+        "$ref": "#/$defs/Placeholder"
+      },
+      "title": "Unresolved Placeholders",
+      "type": "array"
+    },
+    "unresolved_questions": {
+      "items": {
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Unresolved Questions",
+      "type": "array"
+    },
+    "limitations": {
+      "items": {
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Limitations",
+      "type": "array"
+    },
+    "schema_version": {
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "scope": {
+      "$ref": "#/$defs/PullRequestScope"
+    },
+    "assessment_reference": {
+      "$ref": "#/$defs/AssessmentReference"
+    },
+    "release_date": {
+      "pattern": "^\\d{4}-\\d{2}-\\d{2}$",
+      "title": "Release Date",
+      "type": "string"
+    },
+    "destination": {
+      "anyOf": [
+        {
+          "pattern": "\\S",
+          "type": "string"
+        },
+        {
+          "type": "null"
+        }
+      ],
+      "title": "Destination"
+    },
+    "operation": {
+      "enum": [
+        "create",
+        "extend",
+        "none"
+      ],
+      "title": "Operation",
+      "type": "string"
+    }
+  },
+  "required": [
+    "outcome",
+    "justification",
+    "content",
+    "evidence",
+    "related_documentation",
+    "unresolved_placeholders",
+    "unresolved_questions",
+    "limitations",
+    "schema_version",
+    "scope",
+    "assessment_reference",
+    "release_date",
+    "destination",
+    "operation"
+  ],
+  "title": "ReleaseNote",
+  "type": "object"
+}

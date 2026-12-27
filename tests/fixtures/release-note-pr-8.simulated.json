@@ -1,0 +1,46 @@
+{
+  "outcome": "drafted",
+  "justification": "Contributors can change evaluation depth without editing Python.",
+  "content": "---\nid: RNEvaluationDepth\ntitle: Configurable evaluation depth\nsubtitle: Choose how many chunks to evaluate per query.\ndescription: Set the result limit for baseline evaluations and retrieval experiments.\ncontent_type: release_note\nlifecycle_status: review\ntopics: [topic-release-history, topic-evaluation]\ncomponents: [component-evaluation-framework]\ntags: [evaluation]\nlast_modified: 2026-12-27\naudience: [secondary]\n---\n\nYou can now set `EVALUATION_DEPTH` to evaluate more or fewer chunks per query without editing the evaluation commands. The default remains five.\n\nSee [Run the evaluation](/docs/evaluate/run-the-evaluation).\n",
+  "evidence": [
+    {
+      "path": ".env.example",
+      "start_line": 48,
+      "end_line": 49,
+      "tree": "merged revision",
+      "url": "https://github.com/kemiblueoyes/python-rag-service/blob/13c638206b822800559be6ada464878fc0af213f/.env.example#L48-L49",
+      "description": "The example introduces EVALUATION_DEPTH and its minimum value."
+    }
+  ],
+  "related_documentation": [
+    {
+      "path": "fern/docs/pages/evaluate/run-the-evaluation.mdx",
+      "start_line": 1,
+      "end_line": 4,
+      "tree": "merged revision",
+      "url": "https://github.com/kemiblueoyes/python-rag-service/blob/13c638206b822800559be6ada464878fc0af213f/fern/docs/pages/evaluate/run-the-evaluation.mdx#L1-L4",
+      "description": "Verified guide title. Update the instructions before publication."
+    }
+  ],
+  "unresolved_placeholders": [],
+  "unresolved_questions": [],
+  "limitations": [
+    "The example date and decision are simulated. The linked guide still needs the setting."
+  ],
+  "schema_version": 1,
+  "scope": {
+    "pr_number": 8,
+    "pr_url": "https://github.com/kemiblueoyes/python-rag-service/pull/8",
+    "target_branch": "dev",
+    "merged_revision": "13c638206b822800559be6ada464878fc0af213f",
+    "comparison_range": "9e42d028ec00af31f0a4bac8516b032ad03825a9..13c638206b822800559be6ada464878fc0af213f",
+    "changed_file_count": 11
+  },
+  "assessment_reference": {
+    "schema_version": 1,
+    "sha256": "bd6897480486f6fecd3ac2d6e754079566a193fc202aa33a0c3e3db58451949b"
+  },
+  "release_date": "2026-12-27",
+  "destination": "fern/docs/pages/changelog/2026-12-27.mdx",
+  "operation": "create"
+}

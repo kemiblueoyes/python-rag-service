@@ -190,6 +190,86 @@ uv run python -m scripts.docs_impact schema
 uv run python -m scripts.docs_impact schema --check
 ```
 
+#### Validate a structured release note
+
+Ask `wf-release-note` to draft a note from an approved assessment for the
+usual manual workflow. It edits the dated page, runs the documentation
+checks and summarizes the result. Ask explicitly for **automated JSON output**
+to receive proposed MDX without editing the checkout. Provide the assessment,
+implementation evidence, release date, destination context and separate
+decision on the release note recommendation.
+
+The [models](../scripts/release_note_models.py) define two version 1 schemas.
+The [utility](../scripts/release_note.py) reads JSON and the destination
+checkout. Only its schema generation command writes repository files.
+
+- The [agent schema](agentic-workflow/wf-release-note.agent.v1.schema.json)
+  carries the outcome, justification, full MDX string, implementation and
+  documentation references, unresolved placeholders, questions and limitations.
+  For a draft, cite the implementation at the merged revision. Record each
+  template See placeholder by its line in the decoded MDX and intended target.
+  Use `needs_clarification` for blockers and `not_needed` for ineligible changes.
+  Both carry null content and produce operation `none` with no destination.
+- The [complete schema](agentic-workflow/wf-release-note.v1.schema.json)
+  adds the schema version, PR scope from the assessment, the assessment schema
+  version and SHA-256 of its exact file bytes, release date, destination and
+  operation. Keep the assessment file unchanged, including whitespace.
+  Supply `--intake "$work/docs-intake.json"` to both commands to compare
+  the PR and revision with trusted intake. Without it, the assessment supplies
+  the verified scope. The destination checkout can differ from the merge.
+
+Try the simulated PR #8 [agent proposal](../tests/fixtures/release-note-pr-8.agent.simulated.json)
+and [complete example](../tests/fixtures/release-note-pr-8.simulated.json).
+The [decision](../tests/fixtures/release-note-pr-8.decision.simulated.json),
+assessment conclusions, date and prose are simulated. The cited PR paths
+and revision identify the evidence to inspect. These files do not establish
+a human decision or deployment.
+
+```bash
+work=$(mktemp -d)
+example=tests/fixtures/release-note-pr-8
+inputs=(--assessment tests/fixtures/docs-impact-pr-8.simulated.json
+        --simulated-decision "$example.decision.simulated.json"
+        --release-date 2026-12-27 --checkout .)
+uv run python -m scripts.release_note validate-agent "$example.agent.simulated.json"
+uv run python -m scripts.release_note assemble "$example.agent.simulated.json" \
+  "${inputs[@]}" > "$work/release-note.json"
+uv run python -m scripts.release_note validate "$work/release-note.json" "${inputs[@]}"
+```
+
+Assembly requires a separate simulated `approved` decision for a draft and
+a `needed` recommendation for that same assessment. Findings can remain
+undecided. Missing, rejected and deferred decisions cannot authorize a draft.
+This local test interface neither collects nor authenticates human decisions.
+Validation recomputes the complete output using the supplied inputs.
+A failed command exits nonzero. Discard any redirected output on failure.
+
+Assembly defaults to today's local date and reports the assumption on stderr.
+Validation uses the recorded date unless you supply one to check. For an
+existing page, pass `--same-release` to both commands only after confirming
+release identity. An occupied date without confirmation or a version conflict
+requires clarification. Extensions preserve the page ID, existing body blocks
+in order and existing list entries. Optional change headings may move to H3.
+The proposed page has review status even if the original was published.
+The utility never writes it back or changes publication status.
+
+Later orchestration can use the validated `content` string directly as MDX
+for `create` or `extend`. Recheck the destination first, preserve existing
+publication state, resolve outstanding links, regenerate `last_modified`
+and run the normal documentation checks before review. JSON validation
+does not establish link accuracy, editorial quality or publication readiness.
+
+Use the agent schema for structured output. Its objects are closed, all
+keys are required and `content` is nullable. Confirm support for patterns,
+bounds and references with the selected model. Run the Python checks for
+cross-field rules, embedded YAML and file comparisons. Regenerate both
+schemas after changing the models and check for drift.
+
+```bash
+uv run python -m scripts.release_note schema
+uv run python -m scripts.release_note schema --check
+```
+
 ### Use a prompt for a narrower task
 
 The [prompts directory](prompts/) provides helpers without the skills' staged
@@ -434,9 +514,10 @@ output changes together; do not patch generated outputs by hand.
 | Authored-page `last_modified` | Substantive MDX edits and Git history | `uv run python -m rag_service.commands.documentation.update_last_modified` |
 | Glossary and Vale vocabulary | `docs/data/glossary.yml` and `styles/config/vocabularies/RAGService/manual-accept.txt` | `uv run python scripts/generate_glossary.py` |
 | `fern/openapi.yml` | FastAPI app, routes, models, and their descriptions | `uv run python -m rag_service.commands.generate_openapi` |
+| [Release note schemas](#validate-a-structured-release-note) | `scripts/release_note_models.py` | `uv run python -m scripts.release_note schema` |
 | [Documentation impact schemas](#validate-a-structured-documentation-impact-assessment) | `scripts/docs_impact_models.py` | `uv run python -m scripts.docs_impact schema` |
 
-All five commands support `--check`. The registry records active MDX page IDs
+All listed commands support `--check`. The registry records active MDX page IDs
 and content types plus generated API page IDs; it does not control navigation.
 Page initialization already regenerates it. OpenAPI changes may also require
 updates to prose guides and request/response examples.
