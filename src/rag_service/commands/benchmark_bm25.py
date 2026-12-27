@@ -1,6 +1,6 @@
 """Measure local BM25 index construction and search.
 
-The command builds synthetic chunks and does not call Voyage, Qdrant, or
+The command builds simulated chunks and does not call Voyage, Qdrant, or
 OpenAI. It prints median times for construction, unfiltered search, and
 filtered search. Those times depend on the machine. The test suite does
 not compare them to a threshold.

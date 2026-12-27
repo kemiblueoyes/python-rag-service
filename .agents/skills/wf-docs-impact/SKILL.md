@@ -28,7 +28,40 @@ If the scope is missing, ask for the pull request or the change boundary. Do not
 
 ## Outputs
 
-A written impact assessment. Do not create or edit files.
+Return a written impact assessment. Do not create or edit files.
+
+### Manual output (default)
+
+Use the Markdown format in [Assessment](#assessment) for a merged pull request
+or an explicit manual audit scope. A manual audit does not require a pull
+request, an intake artifact, or a schema.
+
+### Automated output (explicit request only)
+
+For a merged pull request, use the supplied verified intake evidence and the
+assessment checkout. A request to replay a pull request alone does not select
+this mode. If the evidence is incomplete, excluded, unavailable, or inconsistent
+with the change boundary, stop and identify the problem. Do not infer that
+documentation is unnecessary.
+
+Follow the same discovery, comparison, classification, and evidence rules in
+both modes. In automated mode return only one JSON object matching the
+[agent schema](../../../doc-infrastructure/agentic-workflow/wf-docs-impact.agent.v1.schema.json).
+Use plain language for all human-readable values. The caller supplies the
+schema version and scope from intake and Git. Check the scope and working
+tree as usual, and report any relevant limitations in coverage.
+
+- Assign each finding a unique ID such as `F001`. Keep the ID when reordering
+  findings. IDs identify findings only within this assessment.
+- Cite each passage separately. Identify the tree, path and inclusive line
+  range. Use `null` for an unavailable URL and explain why in the description.
+  For missing documentation set `documentation_missing` to `true` and record
+  expected locations, reasons and surfaces searched.
+- Keep the release note recommendation separate from the findings. Explain
+  any uncertainty. Use `null` for `uncertainty` when none applies.
+- Use empty arrays where no items apply. Explain changes that require no
+  documentation. Record incomplete inspection and skipped checks explicitly.
+- Do not include review decisions, reviewer details or release note content.
 
 ## Boundaries
 
@@ -167,7 +200,7 @@ State confidence separately as **confirmed**, **likely**, or **unverified**.
 
 ## Assessment
 
-Use this structure and include the New page, Update, and Glossary and terminology change bullets only when applicable:
+For manual output, use this structure and include the New page, Update, and Glossary and terminology change bullets only when applicable:
 
 ```markdown
 **Documentation impact: <scope>**

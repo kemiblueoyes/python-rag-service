@@ -15,7 +15,7 @@ FIXTURE_PATH = (
 PRESERVE_WORDPRESS_ACCORDION = build_wordpress_block_preserver({"wp-block-accordion"})
 
 
-def test_processes_synthetic_wordpress_fixture_consistently() -> None:
+def test_processes_simulated_wordpress_fixture_consistently() -> None:
     payload = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
     document = map_wordpress_post(WordPressPost.model_validate(payload[0]))
 

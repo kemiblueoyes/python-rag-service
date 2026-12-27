@@ -59,6 +59,7 @@ outputs directly. The following commands write files. For an audit, use their
 
 | Output | Source | Regenerate command |
 | --- | --- | --- |
+| `doc-infrastructure/agentic-workflow/wf-docs-impact*.v1.schema.json` | `scripts/docs_impact_models.py` | `uv run python -m scripts.docs_impact schema` |
 | `fern/openapi.yml` | FastAPI app, routes, and models in `src/rag_service/api/` | `uv run python -m rag_service.commands.generate_openapi` |
 | `doc-infrastructure/page-registry.yml` | Active MDX page metadata and API page IDs in the registry command | `uv run python -m rag_service.commands.documentation.update_page_registry` |
 | `fern/docs/pages/reference/glossary.mdx`, `styles/config/vocabularies/RAGService/accept.txt` | `docs/data/glossary.yml`, `styles/config/vocabularies/RAGService/manual-accept.txt` | `uv run python scripts/generate_glossary.py` |
@@ -78,6 +79,7 @@ Choose checks relevant to the change and report what ran, what failed, and what 
 | Published MDX pages and MDX templates | `npm run lint:docs` |
 | Published docs, metadata, or generated documentation | `uv run python -m rag_service.commands.documentation.validate_docs` |
 | Publication readiness | Same documentation validation command with `--production` |
+| [Documentation impact schemas](doc-infrastructure/README.md#validate-a-structured-documentation-impact-assessment) | `uv run python -m scripts.docs_impact schema --check` |
 | Python behavior | `uv run pytest` (or relevant tests for a focused change) |
 | Python lint and types | `uv run ruff check .` and `uv run mypy` |
 | WordPress client JavaScript | `npm run test:wordpress-client` |

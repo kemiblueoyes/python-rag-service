@@ -1,0 +1,143 @@
+{
+  "schema_version": 1,
+  "scope": {
+    "pr_number": 8,
+    "pr_url": "https://github.com/kemiblueoyes/python-rag-service/pull/8",
+    "target_branch": "dev",
+    "merged_revision": "13c638206b822800559be6ada464878fc0af213f",
+    "comparison_range": "9e42d028ec00af31f0a4bac8516b032ad03825a9..13c638206b822800559be6ada464878fc0af213f",
+    "changed_file_count": 11,
+    "checkout_path": "/example/python-rag-service",
+    "checkout_revision": "13c638206b822800559be6ada464878fc0af213f",
+    "local_modifications": []
+  },
+  "classification": "Needed",
+  "release_note": {
+    "recommendation": "needed",
+    "justification": "Contributors can change the number of chunks evaluated per query without editing the evaluation commands.",
+    "evidence": [
+      {
+        "path": ".env.example",
+        "start_line": 48,
+        "end_line": 49,
+        "tree": "merged revision",
+        "url": "https://github.com/kemiblueoyes/python-rag-service/blob/13c638206b822800559be6ada464878fc0af213f/.env.example#L48-L49",
+        "description": "The example introduces EVALUATION_DEPTH and its minimum value."
+      }
+    ],
+    "uncertainty": null,
+    "unresolved_questions": []
+  },
+  "findings": [
+    {
+      "id": "F001",
+      "title": "Describe how to set evaluation depth",
+      "severity": "P2",
+      "confidence": "confirmed",
+      "classification": "Needed",
+      "change_type": "update existing",
+      "drift": "The evaluation guide describes five chunks as a fixed limit. Five is now the default.",
+      "impact": "Readers could misinterpret recall and precision when comparing runs at different depths.",
+      "evidence": {
+        "source_of_truth": [
+          {
+            "path": "src/rag_service/config.py",
+            "start_line": 58,
+            "end_line": 58,
+            "tree": "merged revision",
+            "url": "https://github.com/kemiblueoyes/python-rag-service/blob/13c638206b822800559be6ada464878fc0af213f/src/rag_service/config.py#L58",
+            "description": "The default depth is five and the minimum is one."
+          },
+          {
+            "path": "src/rag_service/commands/evaluate_retrieval.py",
+            "start_line": 78,
+            "end_line": 78,
+            "tree": "merged revision",
+            "url": "https://github.com/kemiblueoyes/python-rag-service/blob/13c638206b822800559be6ada464878fc0af213f/src/rag_service/commands/evaluate_retrieval.py#L78",
+            "description": "The command reads the configured depth."
+          },
+          {
+            "path": "src/rag_service/commands/evaluate_retrieval.py",
+            "start_line": 99,
+            "end_line": 111,
+            "tree": "merged revision",
+            "url": "https://github.com/kemiblueoyes/python-rag-service/blob/13c638206b822800559be6ada464878fc0af213f/src/rag_service/commands/evaluate_retrieval.py#L99-L111",
+            "description": "Retrieval and scoring use the same depth."
+          }
+        ],
+        "documentation": [
+          {
+            "path": "fern/docs/pages/evaluate/retrieval-evaluation.mdx",
+            "start_line": 129,
+            "end_line": 130,
+            "tree": "merged revision",
+            "url": "https://github.com/kemiblueoyes/python-rag-service/blob/13c638206b822800559be6ada464878fc0af213f/fern/docs/pages/evaluate/retrieval-evaluation.mdx#L129-L130",
+            "description": "The guide describes a fixed request size and labels the metrics @5."
+          }
+        ],
+        "documentation_missing": false,
+        "expected_locations": []
+      },
+      "surfaces_checked": [
+        "fern/docs/pages/evaluate/retrieval-evaluation.mdx",
+        "fern/docs/pages/reference/configuration-reference.mdx"
+      ],
+      "recommended_change": {
+        "summary": "Distinguish the configured depth from the number of chunks returned.",
+        "existing_updates": [
+          {
+            "location": "fern/docs/pages/evaluate/retrieval-evaluation.mdx#evaluation-depth",
+            "reason": "Explain EVALUATION_DEPTH and how the metric labels change with the setting."
+          }
+        ],
+        "new_pages": []
+      },
+      "glossary_and_terminology": [],
+      "unresolved_questions": [
+        "Should the guide include a comparison of two runs at the same depth?"
+      ]
+    }
+  ],
+  "no_documentation_impact": [
+    {
+      "change": "Extracting the shared report formatting helper",
+      "justification": "The internal function name is invisible to users of the evaluation commands."
+    }
+  ],
+  "coverage": {
+    "inspected_changes": [
+      "Simulated assessment for PR #8. This example illustrates the configuration and reporting changes."
+    ],
+    "fully_inspected": [
+      "fern/docs/pages/evaluate/retrieval-evaluation.mdx"
+    ],
+    "partially_inspected": [
+      {
+        "location": "fern/docs/pages/reference/configuration-reference.mdx",
+        "inspected": "Settings related to retrieval",
+        "limitation": "This example omits the other configuration sections."
+      }
+    ],
+    "unverified": [
+      {
+        "location": "Published evaluation guides",
+        "reason": "The example uses repository files only."
+      }
+    ]
+  },
+  "checks": {
+    "performed": [
+      {
+        "check": "git diff --stat 9e42d028ec00af31f0a4bac8516b032ad03825a9..13c638206b822800559be6ada464878fc0af213f",
+        "result": "The comparison lists 11 changed files."
+      }
+    ],
+    "skipped": [
+      {
+        "check": "Live evaluation",
+        "reason": "The example uses no provider credentials.",
+        "residual_risk": "The output of a live run remains unverified."
+      }
+    ]
+  }
+}

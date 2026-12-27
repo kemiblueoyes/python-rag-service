@@ -119,6 +119,77 @@ separate from the manual skills above.
 Provenance for the workflow skills is recorded in
 [ATTRIBUTIONS.md](agentic-workflow/ATTRIBUTIONS.md).
 
+#### Validate a structured documentation impact assessment
+
+Ask `wf-docs-impact` for a manual audit or a PR assessment to get Markdown
+by default. To get JSON, explicitly request **automated output** for a merged
+PR and supply the complete intake evidence and assessment checkout. The skill
+returns its conclusions in the response. It stays read-only.
+
+The [Pydantic models](../scripts/docs_impact_models.py) define two version 1
+schemas. The [validation utility](../scripts/docs_impact.py) keeps their
+responsibilities separate.
+
+| Data | Supplied by |
+| --- | --- |
+| [Agent conclusions](agentic-workflow/wf-docs-impact.agent.v1.schema.json) | The agent supplies classification, the release note recommendation, findings, changes with no documentation impact, coverage and checks. |
+| [Complete assessment](agentic-workflow/wf-docs-impact.v1.schema.json) | The utility adds `schema_version` and `scope`. The PR number, URL, target branch, merge revision, comparison range and file count come from intake. Git supplies the assessment checkout path, revision and local changes. |
+
+See the [simulated assessment for PR #8](../tests/fixtures/docs-impact-pr-8.simulated.json).
+It uses real PR metadata and sample conclusions, inspection records and
+checkout details. Run this command from the repository root to check the example.
+
+```bash
+uv run python -m scripts.docs_impact validate tests/fixtures/docs-impact-pr-8.simulated.json
+```
+
+For a real assessment, use `docs-intake.json` from a successful, eligible
+intake run. Save the agent response as `conclusions.json` outside the
+checkout. In this example, `work` names the directory containing both files
+and `checkout` names the repository the agent actually inspected. Replace
+the example paths. Keep that checkout unchanged through assembly and verification.
+
+```bash
+work=/path/to/artifacts
+checkout=/path/to/assessed-repository
+uv run python -m scripts.docs_impact assemble "$work/conclusions.json" \
+  --intake "$work/docs-intake.json" --checkout "$checkout" > "$work/assessment.json"
+uv run python -m scripts.docs_impact validate "$work/assessment.json" \
+  --intake "$work/docs-intake.json" --checkout "$checkout"
+```
+
+Assembly writes the complete assessment to standard output. Validation prints
+`Valid assessment` on success. Both commands exit with a nonzero status on
+failure. Correct the reported field before using the assessment. Without
+`--intake` or `--checkout`, validation skips the corresponding external
+comparison. It checks the structure and internal consistency of an archived
+assessment. It cannot establish that a cited passage supports a conclusion.
+
+Use the intake artifact from a trusted run. The utility checks its completion
+status and scope, and relies on intake for patch verification. Git reports
+local modifications as porcelain status lines, including untracked files.
+An empty array means the assessment checkout was clean. The intake collector's
+temporary checkout may differ from the one used for assessment.
+
+Keep the assessment unchanged during review. Refer to a finding by its ID
+within that assessment and to the release note recommendation by
+`release_note`. Store any later decisions separately.
+
+For structured generation, use the agent schema. Every object requires its
+declared fields and rejects extra keys. Nullable fields still require a key.
+Check support for patterns, array limits and numeric bounds with the chosen
+model. JSON Schema alone cannot check all Pydantic rules, such as finding ID
+uniqueness and the relationship between evidence and scope. Run the local
+validator even when the response matches the schema. The intake workflow
+does not run the skill or these commands.
+
+After changing the models, regenerate both schemas and check for drift.
+
+```bash
+uv run python -m scripts.docs_impact schema
+uv run python -m scripts.docs_impact schema --check
+```
+
 ### Use a prompt for a narrower task
 
 The [prompts directory](prompts/) provides helpers without the skills' staged
@@ -363,8 +434,9 @@ output changes together; do not patch generated outputs by hand.
 | Authored-page `last_modified` | Substantive MDX edits and Git history | `uv run python -m rag_service.commands.documentation.update_last_modified` |
 | Glossary and Vale vocabulary | `docs/data/glossary.yml` and `styles/config/vocabularies/RAGService/manual-accept.txt` | `uv run python scripts/generate_glossary.py` |
 | `fern/openapi.yml` | FastAPI app, routes, models, and their descriptions | `uv run python -m rag_service.commands.generate_openapi` |
+| [Documentation impact schemas](#validate-a-structured-documentation-impact-assessment) | `scripts/docs_impact_models.py` | `uv run python -m scripts.docs_impact schema` |
 
-All four commands support `--check`. The registry records active MDX page IDs
+All five commands support `--check`. The registry records active MDX page IDs
 and content types plus generated API page IDs; it does not control navigation.
 Page initialization already regenerates it. OpenAPI changes may also require
 updates to prose guides and request/response examples.

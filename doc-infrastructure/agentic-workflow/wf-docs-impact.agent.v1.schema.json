@@ -1,0 +1,642 @@
+{
+  "$defs": {
+    "Checks": {
+      "additionalProperties": false,
+      "properties": {
+        "performed": {
+          "items": {
+            "$ref": "#/$defs/PerformedCheck"
+          },
+          "title": "Performed",
+          "type": "array"
+        },
+        "skipped": {
+          "items": {
+            "$ref": "#/$defs/SkippedCheck"
+          },
+          "title": "Skipped",
+          "type": "array"
+        }
+      },
+      "required": [
+        "performed",
+        "skipped"
+      ],
+      "title": "Checks",
+      "type": "object"
+    },
+    "Coverage": {
+      "additionalProperties": false,
+      "properties": {
+        "inspected_changes": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Inspected Changes",
+          "type": "array"
+        },
+        "fully_inspected": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Fully Inspected",
+          "type": "array"
+        },
+        "partially_inspected": {
+          "items": {
+            "$ref": "#/$defs/PartialInspection"
+          },
+          "title": "Partially Inspected",
+          "type": "array"
+        },
+        "unverified": {
+          "items": {
+            "$ref": "#/$defs/Unverified"
+          },
+          "title": "Unverified",
+          "type": "array"
+        }
+      },
+      "required": [
+        "inspected_changes",
+        "fully_inspected",
+        "partially_inspected",
+        "unverified"
+      ],
+      "title": "Coverage",
+      "type": "object"
+    },
+    "Evidence": {
+      "additionalProperties": false,
+      "properties": {
+        "source_of_truth": {
+          "items": {
+            "$ref": "#/$defs/FileReference"
+          },
+          "minItems": 1,
+          "title": "Source Of Truth",
+          "type": "array"
+        },
+        "documentation": {
+          "items": {
+            "$ref": "#/$defs/FileReference"
+          },
+          "title": "Documentation",
+          "type": "array"
+        },
+        "documentation_missing": {
+          "title": "Documentation Missing",
+          "type": "boolean"
+        },
+        "expected_locations": {
+          "items": {
+            "$ref": "#/$defs/ExpectedLocation"
+          },
+          "title": "Expected Locations",
+          "type": "array"
+        }
+      },
+      "required": [
+        "source_of_truth",
+        "documentation",
+        "documentation_missing",
+        "expected_locations"
+      ],
+      "title": "Evidence",
+      "type": "object"
+    },
+    "ExpectedLocation": {
+      "additionalProperties": false,
+      "properties": {
+        "location": {
+          "pattern": "\\S",
+          "title": "Location",
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        },
+        "surfaces_searched": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Surfaces Searched",
+          "type": "array"
+        }
+      },
+      "required": [
+        "location",
+        "reason",
+        "surfaces_searched"
+      ],
+      "title": "ExpectedLocation",
+      "type": "object"
+    },
+    "FileReference": {
+      "additionalProperties": false,
+      "description": "Cite one passage. Explain unavailable links in the description.",
+      "properties": {
+        "path": {
+          "pattern": "\\S",
+          "title": "Path",
+          "type": "string"
+        },
+        "start_line": {
+          "minimum": 1,
+          "title": "Start Line",
+          "type": "integer"
+        },
+        "end_line": {
+          "minimum": 1,
+          "title": "End Line",
+          "type": "integer"
+        },
+        "tree": {
+          "enum": [
+            "merged revision",
+            "working tree"
+          ],
+          "title": "Tree",
+          "type": "string"
+        },
+        "url": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Url"
+        },
+        "description": {
+          "pattern": "\\S",
+          "title": "Description",
+          "type": "string"
+        }
+      },
+      "required": [
+        "path",
+        "start_line",
+        "end_line",
+        "tree",
+        "url",
+        "description"
+      ],
+      "title": "FileReference",
+      "type": "object"
+    },
+    "Finding": {
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "pattern": "^F(00[1-9]|0[1-9][0-9]|[1-9][0-9]{2,})$",
+          "title": "Id",
+          "type": "string"
+        },
+        "title": {
+          "pattern": "\\S",
+          "title": "Title",
+          "type": "string"
+        },
+        "severity": {
+          "enum": [
+            "P0",
+            "P1",
+            "P2",
+            "P3"
+          ],
+          "title": "Severity",
+          "type": "string"
+        },
+        "confidence": {
+          "enum": [
+            "confirmed",
+            "likely",
+            "unverified"
+          ],
+          "title": "Confidence",
+          "type": "string"
+        },
+        "classification": {
+          "enum": [
+            "Needed",
+            "Potentially needed"
+          ],
+          "title": "Classification",
+          "type": "string"
+        },
+        "change_type": {
+          "enum": [
+            "update existing",
+            "new page",
+            "both"
+          ],
+          "title": "Change Type",
+          "type": "string"
+        },
+        "drift": {
+          "pattern": "\\S",
+          "title": "Drift",
+          "type": "string"
+        },
+        "impact": {
+          "pattern": "\\S",
+          "title": "Impact",
+          "type": "string"
+        },
+        "evidence": {
+          "$ref": "#/$defs/Evidence"
+        },
+        "surfaces_checked": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "minItems": 1,
+          "title": "Surfaces Checked",
+          "type": "array"
+        },
+        "recommended_change": {
+          "$ref": "#/$defs/Recommendation"
+        },
+        "glossary_and_terminology": {
+          "items": {
+            "$ref": "#/$defs/TerminologyChange"
+          },
+          "title": "Glossary And Terminology",
+          "type": "array"
+        },
+        "unresolved_questions": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Unresolved Questions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "severity",
+        "confidence",
+        "classification",
+        "change_type",
+        "drift",
+        "impact",
+        "evidence",
+        "surfaces_checked",
+        "recommended_change",
+        "glossary_and_terminology",
+        "unresolved_questions"
+      ],
+      "title": "Finding",
+      "type": "object"
+    },
+    "NewPage": {
+      "additionalProperties": false,
+      "properties": {
+        "purpose": {
+          "pattern": "\\S",
+          "title": "Purpose",
+          "type": "string"
+        },
+        "content_type": {
+          "pattern": "\\S",
+          "title": "Content Type",
+          "type": "string"
+        },
+        "suggested_location": {
+          "pattern": "\\S",
+          "title": "Suggested Location",
+          "type": "string"
+        },
+        "relationship": {
+          "pattern": "\\S",
+          "title": "Relationship",
+          "type": "string"
+        },
+        "rationale": {
+          "pattern": "\\S",
+          "title": "Rationale",
+          "type": "string"
+        }
+      },
+      "required": [
+        "purpose",
+        "content_type",
+        "suggested_location",
+        "relationship",
+        "rationale"
+      ],
+      "title": "NewPage",
+      "type": "object"
+    },
+    "NoImpact": {
+      "additionalProperties": false,
+      "properties": {
+        "change": {
+          "pattern": "\\S",
+          "title": "Change",
+          "type": "string"
+        },
+        "justification": {
+          "pattern": "\\S",
+          "title": "Justification",
+          "type": "string"
+        }
+      },
+      "required": [
+        "change",
+        "justification"
+      ],
+      "title": "NoImpact",
+      "type": "object"
+    },
+    "PartialInspection": {
+      "additionalProperties": false,
+      "properties": {
+        "location": {
+          "pattern": "\\S",
+          "title": "Location",
+          "type": "string"
+        },
+        "inspected": {
+          "pattern": "\\S",
+          "title": "Inspected",
+          "type": "string"
+        },
+        "limitation": {
+          "pattern": "\\S",
+          "title": "Limitation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "location",
+        "inspected",
+        "limitation"
+      ],
+      "title": "PartialInspection",
+      "type": "object"
+    },
+    "PerformedCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "pattern": "\\S",
+          "title": "Check",
+          "type": "string"
+        },
+        "result": {
+          "pattern": "\\S",
+          "title": "Result",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check",
+        "result"
+      ],
+      "title": "PerformedCheck",
+      "type": "object"
+    },
+    "Recommendation": {
+      "additionalProperties": false,
+      "properties": {
+        "summary": {
+          "pattern": "\\S",
+          "title": "Summary",
+          "type": "string"
+        },
+        "existing_updates": {
+          "items": {
+            "$ref": "#/$defs/Update"
+          },
+          "title": "Existing Updates",
+          "type": "array"
+        },
+        "new_pages": {
+          "items": {
+            "$ref": "#/$defs/NewPage"
+          },
+          "title": "New Pages",
+          "type": "array"
+        }
+      },
+      "required": [
+        "summary",
+        "existing_updates",
+        "new_pages"
+      ],
+      "title": "Recommendation",
+      "type": "object"
+    },
+    "ReleaseNote": {
+      "additionalProperties": false,
+      "description": "An independent recommendation, without draft text or review decisions.",
+      "properties": {
+        "recommendation": {
+          "enum": [
+            "needed",
+            "not needed",
+            "uncertain"
+          ],
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "justification": {
+          "pattern": "\\S",
+          "title": "Justification",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/FileReference"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        },
+        "uncertainty": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Uncertainty"
+        },
+        "unresolved_questions": {
+          "items": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Unresolved Questions",
+          "type": "array"
+        }
+      },
+      "required": [
+        "recommendation",
+        "justification",
+        "evidence",
+        "uncertainty",
+        "unresolved_questions"
+      ],
+      "title": "ReleaseNote",
+      "type": "object"
+    },
+    "SkippedCheck": {
+      "additionalProperties": false,
+      "properties": {
+        "check": {
+          "pattern": "\\S",
+          "title": "Check",
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        },
+        "residual_risk": {
+          "pattern": "\\S",
+          "title": "Residual Risk",
+          "type": "string"
+        }
+      },
+      "required": [
+        "check",
+        "reason",
+        "residual_risk"
+      ],
+      "title": "SkippedCheck",
+      "type": "object"
+    },
+    "TerminologyChange": {
+      "additionalProperties": false,
+      "properties": {
+        "recommendation": {
+          "pattern": "\\S",
+          "title": "Recommendation",
+          "type": "string"
+        },
+        "evidence": {
+          "items": {
+            "$ref": "#/$defs/FileReference"
+          },
+          "minItems": 1,
+          "title": "Evidence",
+          "type": "array"
+        }
+      },
+      "required": [
+        "recommendation",
+        "evidence"
+      ],
+      "title": "TerminologyChange",
+      "type": "object"
+    },
+    "Unverified": {
+      "additionalProperties": false,
+      "properties": {
+        "location": {
+          "pattern": "\\S",
+          "title": "Location",
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "location",
+        "reason"
+      ],
+      "title": "Unverified",
+      "type": "object"
+    },
+    "Update": {
+      "additionalProperties": false,
+      "properties": {
+        "location": {
+          "pattern": "\\S",
+          "title": "Location",
+          "type": "string"
+        },
+        "reason": {
+          "pattern": "\\S",
+          "title": "Reason",
+          "type": "string"
+        }
+      },
+      "required": [
+        "location",
+        "reason"
+      ],
+      "title": "Update",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "description": "The agent supplies only this part of an automated assessment.",
+  "properties": {
+    "classification": {
+      "enum": [
+        "Needed",
+        "Potentially needed",
+        "Not needed"
+      ],
+      "title": "Classification",
+      "type": "string"
+    },
+    "release_note": {
+      "$ref": "#/$defs/ReleaseNote"
+    },
+    "findings": {
+      "items": {
+        "$ref": "#/$defs/Finding"
+      },
+      "title": "Findings",
+      "type": "array"
+    },
+    "no_documentation_impact": {
+      "items": {
+        "$ref": "#/$defs/NoImpact"
+      },
+      "title": "No Documentation Impact",
+      "type": "array"
+    },
+    "coverage": {
+      "$ref": "#/$defs/Coverage"
+    },
+    "checks": {
+      "$ref": "#/$defs/Checks"
+    }
+  },
+  "required": [
+    "classification",
+    "release_note",
+    "findings",
+    "no_documentation_impact",
+    "coverage",
+    "checks"
+  ],
+  "title": "ImpactConclusions",
+  "type": "object"
+}
