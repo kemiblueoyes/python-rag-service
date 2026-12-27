@@ -240,6 +240,11 @@ uv run python -m scripts.release_note validate "$work/release-note.json" "${inpu
 Assembly requires a separate simulated `approved` decision for a draft and
 a `needed` recommendation for that same assessment. Findings can remain
 undecided. Missing, rejected and deferred decisions cannot authorize a draft.
+When the reviewer approves a `needed` recommendation, assembly and complete
+validation reject `not_needed`. If evidence contradicts the decision, return
+`needs_clarification` with the explanation in `justification` and a blocking
+question in `unresolved_questions`. Supply the decision to both commands.
+Standalone agent validation checks the proposal without review context.
 This local test interface neither collects nor authenticates human decisions.
 Validation recomputes the complete output using the supplied inputs.
 A failed command exits nonzero. Discard any redirected output on failure.

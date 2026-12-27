@@ -57,6 +57,10 @@ documentation validation and the manual summary with these steps:
    occupied date require explicit confirmation of the same release.
 2. Return `needs_clarification` with at least one blocking question for a
    date conflict, missing authorization to draft or insufficient evidence.
+   If evidence contradicts an approved `needed` recommendation, return
+   `needs_clarification`. Explain the conflict in `justification`, cite the
+   evidence and ask the reviewer in `unresolved_questions` whether to proceed.
+   Never use `not_needed` to override that approval.
    Return `not_needed` for nonqualifying changes and explain any internal
    changelog relevance. Both outcomes require null `content` and no placeholders.
 3. For `drafted`, return the entire proposed MDX page as `content`, including

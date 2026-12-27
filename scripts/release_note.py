@@ -87,6 +87,17 @@ def assemble(
     )
     if decision and decision.assessment_reference != reference:
         raise ValueError("decision refers to a different assessment version or digest")
+    if (
+        proposal.outcome == "not_needed"
+        and assessment.release_note.recommendation == "needed"
+        and decision is not None
+        and decision.release_note == "approved"
+    ):
+        raise ValueError(
+            "not_needed conflicts with the approved release note recommendation. "
+            "Return needs_clarification, explain the conflicting evidence in "
+            "justification and ask the reviewer a blocking question."
+        )
     operation: Literal["create", "extend", "none"] = "none"
     destination = None
     if proposal.outcome == "drafted":

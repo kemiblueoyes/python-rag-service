@@ -77,6 +77,54 @@ def test_editorial_examples_are_transferred_as_mdx(
     assert result.operation == "create"
 
 
+def test_approved_note_cannot_be_dismissed(proposal, tmp_path, capsys):
+    proposal.update(
+        outcome="not_needed", content=None, justification="Only internal code changed."
+    )
+    agent = tmp_path / "agent.json"
+    agent.write_text(json.dumps(proposal))
+    # A structurally valid saved result must also be checked against the decision.
+    saved = tmp_path / "saved.json"
+    saved.write_text(build(proposal, tmp_path, None).model_dump_json())
+    options = [
+        "--assessment",
+        str(ASSESSMENT),
+        "--simulated-decision",
+        str(DECISION),
+        "--checkout",
+        str(tmp_path),
+        "--release-date",
+        DAY,
+    ]
+    for command, path in [("assemble", agent), ("validate", saved)]:
+        assert cli.main([command, str(path), *options]) == 1
+        captured = capsys.readouterr()
+        assert not captured.out
+        assert "approved" in captured.err and "needs_clarification" in captured.err
+
+
+def test_approved_note_can_return_for_review(proposal, tmp_path, decision):
+    proposal.update(
+        outcome="needs_clarification",
+        content=None,
+        justification="The implementation appears to affect only internal tooling.",
+        unresolved_questions=["Does the reviewer still want a public note?"],
+    )
+    result = build(proposal, tmp_path, decision)
+    assert result.operation == "none" and result.destination is None
+    assert result.justification == proposal["justification"]
+    for change in [{"justification": " "}, {"unresolved_questions": []}]:
+        with pytest.raises(ValidationError):
+            build({**proposal, **change}, tmp_path, decision)
+
+
+@pytest.mark.parametrize("state", ["deferred", "rejected"])
+def test_not_needed_without_approval(proposal, tmp_path, decision, state):
+    decision.release_note = state
+    proposal.update(outcome="not_needed", content=None, justification="Internal only.")
+    assert build(proposal, tmp_path, decision).operation == "none"
+
+
 @pytest.mark.parametrize("outcome", ["not_needed", "needs_clarification"])
 def test_no_write(proposal, tmp_path, outcome):
     proposal.update(
@@ -331,6 +379,9 @@ def test_invalid_recommendation_fails_even_with_simulated_approval(
     decision.assessment_reference.sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
     with pytest.raises(ValueError, match="needed recommendation"):
         build(proposal, tmp_path, decision, assessment=path)
+    proposal.update(outcome="not_needed", content=None, justification="Internal only.")
+    result = build(proposal, tmp_path, decision, assessment=path)
+    assert result.outcome == "not_needed" and result.operation == "none"
 
 
 def test_missing_decision_and_bad_json_cli(tmp_path, capsys):
