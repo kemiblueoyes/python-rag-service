@@ -54,6 +54,9 @@ class Settings(BaseSettings):
     retrieval_rrf_k: int = 60
     retrieval_support_cutoff: float = 0.70
 
+    # Evaluation
+    evaluation_depth: int = Field(default=5, ge=1)
+
     # Reranking
     reranking_provider: str = "voyage"
     reranking_model: str = "rerank-2.5"
@@ -261,6 +264,8 @@ _RETRY_FIELDS = frozenset({"voyage_max_retries", "openai_max_retries"})
 
 
 def _correction(field_name: str | None, error_type: str) -> str:
+    if field_name == "evaluation_depth":
+        return "Set this value to an integer of at least 1."
     if field_name in _TIMEOUT_CORRECTIONS:
         return _TIMEOUT_CORRECTIONS[field_name]
     if field_name in _RETRY_FIELDS:

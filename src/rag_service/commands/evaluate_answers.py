@@ -30,8 +30,6 @@ OUTPUT_DIRECTORY = Path("data/evaluation/latest")
 JSON_OUTPUT_PATH = OUTPUT_DIRECTORY / "answer_baseline.json"
 MARKDOWN_OUTPUT_PATH = OUTPUT_DIRECTORY / "answer_baseline.md"
 
-EVALUATION_DEPTH = 5
-
 
 def _format_percentage(value: float | None) -> str:
     if value is None:
@@ -86,13 +84,14 @@ def _run_case(
     *,
     query: str,
     filters: dict[str, Any],
+    depth: int,
     retrieval_service: RetrievalService,
     answer_generator: AnswerGenerator,
 ) -> tuple[list[RetrievalResult], GeneratedAnswer]:
     results = retrieval_service.retrieve(
         RetrievalRequest(
             query=query,
-            limit=EVALUATION_DEPTH,
+            limit=depth,
             filters=filters,
         )
     )
@@ -107,6 +106,8 @@ def _run_case(
 
 def main() -> None:
     """Run live answer evaluation against the gold dataset."""
+
+    depth = settings.evaluation_depth
 
     if not settings.voyage_api_key:
         raise ValueError("VOYAGE_API_KEY must be configured.")
@@ -150,6 +151,7 @@ def main() -> None:
         results, answer = _run_case(
             query=case.query,
             filters=case.filters,
+            depth=depth,
             retrieval_service=retrieval_service,
             answer_generator=answer_generator,
         )
@@ -209,7 +211,7 @@ def main() -> None:
         "embedding_model": settings.embedding_model,
         "generation_model": settings.generation_model,
         "support_cutoff": settings.retrieval_support_cutoff,
-        "retrieval_limit": EVALUATION_DEPTH,
+        "retrieval_limit": depth,
         "summary": {
             "total_cases": len(evaluations),
             "passed_cases": sum(case_passes),
@@ -259,7 +261,7 @@ def main() -> None:
             f"`{settings.retrieval_support_cutoff:.2f}`"
         ),
         "",
-        f"Retrieval results per query: `{EVALUATION_DEPTH}`",
+        f"Retrieval limit per query: `{depth}`",
         "",
         "## Summary",
         "",

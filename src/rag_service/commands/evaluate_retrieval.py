@@ -25,8 +25,6 @@ OUTPUT_DIRECTORY = Path("data/evaluation/latest")
 JSON_OUTPUT_PATH = OUTPUT_DIRECTORY / "retrieval_baseline.json"
 MARKDOWN_OUTPUT_PATH = OUTPUT_DIRECTORY / "retrieval_baseline.md"
 
-EVALUATION_DEPTH = 5
-
 
 def _format_percentage(value: float | None) -> str:
     if value is None:
@@ -77,6 +75,8 @@ def run(
 ) -> dict[str, Any]:
     """Evaluate a fresh retrieval service and return this run's report."""
 
+    depth = settings.evaluation_depth
+
     if not settings.voyage_api_key:
         raise ValueError("VOYAGE_API_KEY must be configured.")
 
@@ -99,7 +99,7 @@ def run(
             results = retrieval_service.retrieve(
                 RetrievalRequest(
                     query=case.query,
-                    limit=EVALUATION_DEPTH,
+                    limit=depth,
                     filters=case.filters,
                 )
             )
@@ -107,7 +107,7 @@ def run(
             evaluation = evaluate_retrieval_case(
                 case,
                 results,
-                k=EVALUATION_DEPTH,
+                k=depth,
             )
 
             passed = _case_passed(
@@ -154,7 +154,7 @@ def run(
             "collection": settings.qdrant_collection,
             "embedding_model": settings.embedding_model,
             "support_cutoff": settings.retrieval_support_cutoff,
-            "k": EVALUATION_DEPTH,
+            "k": depth,
             "summary": {
                 **asdict(summary),
                 "overall_success_rate": overall_success_rate,
@@ -189,16 +189,17 @@ def run(
             "",
             (f"Support cutoff: `{settings.retrieval_support_cutoff:.2f}`"),
             "",
-            f"Results evaluated per query: `{EVALUATION_DEPTH}`",
+            f"Evaluation depth: `{depth}`",
             "",
             "## Summary",
             "",
             f"- Total cases: **{summary.total_cases}**",
             f"- Answerable cases: **{summary.answerable_cases}**",
             f"- Unanswerable cases: **{summary.unanswerable_cases}**",
-            (f"- Primary hit rate@5: **{_format_percentage(summary.hit_rate_at_k)}**"),
+            f"- Primary hit rate@{depth}: "
+            f"**{_format_percentage(summary.hit_rate_at_k)}**",
             (
-                "- Mean precision@5: "
+                f"- Mean precision@{depth}: "
                 f"**{_format_percentage(summary.mean_precision_at_k)}**"
             ),
             (
@@ -206,7 +207,8 @@ def run(
                 f"**{summary.precision_evaluable_cases}"
                 f"/{summary.answerable_cases}**"
             ),
-            (f"- Mean recall@5: **{_format_percentage(summary.mean_recall_at_k)}**"),
+            f"- Mean recall@{depth}: "
+            f"**{_format_percentage(summary.mean_recall_at_k)}**",
             (f"- Mean reciprocal rank: **{summary.mean_reciprocal_rank:.3f}**"),
             (
                 "- Unanswerable accuracy: "  # maps to empty_result_correct
@@ -256,14 +258,15 @@ def run(
             else:
                 markdown.extend(
                     [
-                        (f"**Primary hit@5:** `{str(evaluation['hit_at_k']).lower()}`"),
+                        f"**Primary hit@{depth}:** "
+                        f"`{str(evaluation['hit_at_k']).lower()}`",
                         "",
                         (
                             "**Primary retrieved count:** "
                             f"`{evaluation['primary_retrieved_count']}`"
                         ),
                         "",
-                        f"**Precision@5:** {precision_display}",
+                        f"**Precision@{depth}:** {precision_display}",
                         "",
                         (
                             "**Retrieval judgments:** "
@@ -273,7 +276,7 @@ def run(
                             f"`{evaluation['unjudged_retrieved_count']} unjudged`"
                         ),
                         "",
-                        (f"**Recall@5:** `{evaluation['recall_at_k']:.3f}`"),
+                        (f"**Recall@{depth}:** `{evaluation['recall_at_k']:.3f}`"),
                         "",
                         (f"**Reciprocal rank:** `{evaluation['reciprocal_rank']:.3f}`"),
                         "",

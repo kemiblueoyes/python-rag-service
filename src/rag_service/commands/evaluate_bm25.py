@@ -4,7 +4,7 @@ This experiment:
 - Builds a temporary BM25 index from the chunks currently stored in Qdrant.
 - Indexes title, heading path, and chunk text.
 - Runs the same evaluation queries used by the semantic baseline.
-- Keeps the top five BM25 results after applying each case's metadata filters.
+- Applies each case's metadata filters before limiting the BM25 results.
 - Records BM25 scores and retrieval judgments.
 - Does not apply or invent a BM25 score cutoff.
 - Labels expected-empty cases CUTOFF NOT EVALUATED.
@@ -22,6 +22,7 @@ from qdrant_client import QdrantClient
 
 from rag_service.config import settings
 from rag_service.evaluation.dataset import load_evaluation_dataset
+from rag_service.evaluation.experiment_reports import build_answerable_summary
 from rag_service.evaluation.models import (
     EvaluationCase,
     GoldSource,
@@ -39,15 +40,7 @@ OUTPUT_DIRECTORY = Path("data/evaluation/retrieval-experiments")
 JSON_OUTPUT_PATH = OUTPUT_DIRECTORY / "bm25_evaluation.json"
 MARKDOWN_OUTPUT_PATH = OUTPUT_DIRECTORY / "bm25_evaluation.md"
 
-EVALUATION_DEPTH = 5
 SCROLL_BATCH_SIZE = 256
-
-
-def _format_percentage(value: float | None) -> str:
-    if value is None:
-        return "N/A"
-
-    return f"{value * 100:.1f}%"
 
 
 def _document_for_bm25(chunk: DocumentChunk) -> str:
@@ -180,59 +173,10 @@ def _case_passed(
     return evaluation.hit_at_k
 
 
-def _summarize_answerable(
-    evaluations: list[RetrievalEvaluationResult],
-    passed_count: int,
-) -> dict[str, Any]:
-    if not evaluations:
-        raise ValueError(
-            "At least one answerable evaluation is required."
-        )
-
-    precision_values = [
-        evaluation.precision_at_k
-        for evaluation in evaluations
-        if evaluation.precision_at_k is not None
-    ]
-
-    return {
-        "answerable_cases": len(evaluations),
-        "successful_answerable_cases": passed_count,
-        "answerable_success_rate": (
-            passed_count / len(evaluations)
-        ),
-        "primary_hit_rate_at_5": (
-            sum(
-                evaluation.hit_at_k
-                for evaluation in evaluations
-            )
-            / len(evaluations)
-        ),
-        "mean_precision_at_5": (
-            sum(precision_values) / len(precision_values)
-            if precision_values
-            else None
-        ),
-        "precision_evaluable_cases": len(precision_values),
-        "mean_recall_at_5": (
-            sum(
-                evaluation.recall_at_k
-                for evaluation in evaluations
-            )
-            / len(evaluations)
-        ),
-        "mean_reciprocal_rank": (
-            sum(
-                evaluation.reciprocal_rank
-                for evaluation in evaluations
-            )
-            / len(evaluations)
-        ),
-    }
-
-
 def main() -> None:
     """Run the BM25 experiment across the evaluation dataset."""
+
+    depth = settings.evaluation_depth
 
     if (
         not settings.qdrant_api_key
@@ -317,7 +261,7 @@ def main() -> None:
                 }
             )
 
-            if len(bm25_results) >= EVALUATION_DEPTH:
+            if len(bm25_results) >= depth:
                 break
 
         evaluation: RetrievalEvaluationResult | None
@@ -330,7 +274,7 @@ def main() -> None:
             evaluation = evaluate_retrieval_case(
                 case,
                 bm25_results,
-                k=EVALUATION_DEPTH,
+                k=depth,
             )
 
             passed = _case_passed(
@@ -362,9 +306,10 @@ def main() -> None:
             }
         )
 
-    summary = _summarize_answerable(
+    summary, summary_markdown = build_answerable_summary(
         answerable_evaluations,
         passed_answerable_count,
+        k=depth,
     )
 
     generated_at = datetime.now(UTC).isoformat()
@@ -380,7 +325,7 @@ def main() -> None:
             "heading_path",
             "text",
         ],
-        "evaluation_depth": EVALUATION_DEPTH,
+        "evaluation_depth": depth,
         "bm25_score_cutoff": None,
         "summary": summary,
         "cases": case_reports,
@@ -418,7 +363,7 @@ def main() -> None:
             "`text`"
         ),
         "",
-        f"Results evaluated per query: `{EVALUATION_DEPTH}`",
+        f"Evaluation depth: `{depth}`",
         "",
         "**BM25 score cutoff:** Not applied",
         "",
@@ -427,41 +372,7 @@ def main() -> None:
             "yet because no BM25 score cutoff has been chosen."
         ),
         "",
-        "## Answerable-case summary",
-        "",
-        (
-            "- Answerable cases: "
-            f"**{summary['answerable_cases']}**"
-        ),
-        (
-            "- Successful answerable cases: "
-            f"**{summary['successful_answerable_cases']}**"
-        ),
-        (
-            "- Answerable success rate: "
-            f"**{_format_percentage(summary['answerable_success_rate'])}**"
-        ),
-        (
-            "- Primary hit rate@5: "
-            f"**{_format_percentage(summary['primary_hit_rate_at_5'])}**"
-        ),
-        (
-            "- Mean precision@5: "
-            f"**{_format_percentage(summary['mean_precision_at_5'])}**"
-        ),
-        (
-            "- Precision-evaluable answerable cases: "
-            f"**{summary['precision_evaluable_cases']}"
-            f"/{summary['answerable_cases']}**"
-        ),
-        (
-            "- Mean recall@5: "
-            f"**{_format_percentage(summary['mean_recall_at_5'])}**"
-        ),
-        (
-            "- Mean reciprocal rank: "
-            f"**{summary['mean_reciprocal_rank']:.3f}**"
-        ),
+        *summary_markdown,
         "",
         "## Case results",
         "",
@@ -530,7 +441,7 @@ def main() -> None:
             markdown.extend(
                 [
                     (
-                        "**Primary hit@5:** "
+                        f"**Primary hit@{depth}:** "
                         f"`{str(evaluation_report['hit_at_k']).lower()}`"
                     ),
                     "",
@@ -539,7 +450,7 @@ def main() -> None:
                         f"`{evaluation_report['primary_retrieved_count']}`"
                     ),
                     "",
-                    f"**Precision@5:** {precision_display}",
+                    f"**Precision@{depth}:** {precision_display}",
                     "",
                     (
                         "**Retrieval judgments:** "
@@ -550,7 +461,7 @@ def main() -> None:
                     ),
                     "",
                     (
-                        "**Recall@5:** "
+                        f"**Recall@{depth}:** "
                         f"`{evaluation_report['recall_at_k']:.3f}`"
                     ),
                     "",

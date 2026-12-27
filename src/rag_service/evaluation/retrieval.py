@@ -8,9 +8,6 @@ from rag_service.evaluation.models import (
 )
 from rag_service.retrieval.models import RetrievalResult
 
-# Note that k = EVALUATION_DEPTH 
-# If k = 5, for each evaluation query, judge only the top 5 retrieved chunks
-# k has nothing to do with "top k"
 
 @dataclass(frozen=True, slots=True)
 class RetrievalEvaluationResult:
@@ -69,9 +66,7 @@ def evaluate_retrieval_case(
     *,
     k: int,
 ) -> RetrievalEvaluationResult:
-    """Evaluate ranked retrieval results for one gold test case.
-    all returned results judged → calculate Precision@5
-    any returned result unjudged → Precision@5 = None"""
+    """Score the first k results. Unjudged results leave precision undefined."""
 
     if k < 1:
         raise ValueError("k must be at least 1.")
