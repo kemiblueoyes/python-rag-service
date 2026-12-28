@@ -128,7 +128,7 @@ jobs:
           openai-api-key: ${{ secrets.DOCS_OPENAI_API_KEY }}
           codex-version: '0.172.0'
           model: ${{ env.IMPACT_MODEL }}
-          effort: medium
+          effort: ${{ vars.DOCS_IMPACT_EFFORT || 'medium' }}
           safety-strategy: drop-sudo
           permission-profile: ':read-only'
           codex-home: ${{ runner.temp }}/impact-codex

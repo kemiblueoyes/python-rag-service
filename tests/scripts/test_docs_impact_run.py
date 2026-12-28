@@ -378,7 +378,7 @@ def test_action_contract():
     assert all(re.search("@[a-f0-9]{40}$", s["uses"]) for s in actions)
     (codex,) = [s for s in actions if s["uses"].startswith("openai/codex-action@")]
     assert codex["if"] == "steps.gate.outputs.execute == 'true'"
-    assert codex["with"]["effort"] == "medium"
+    assert codex["with"]["effort"] == "${{ vars.DOCS_IMPACT_EFFORT || 'medium' }}"
     assert codex["with"]["permission-profile"] == ":read-only"
     assert codex["with"]["safety-strategy"] == "drop-sudo"
     assert codex["with"]["output-schema-file"].endswith(

@@ -211,7 +211,7 @@ changes repository files or starts another skill.
    verifies the historical checkout and, when AI is enabled, checks the
    execution branch, model and presence of the environment key.
 4. One [Codex Action v1.16](https://github.com/openai/codex-action/tree/72a8252ca7bc8723ad872daa57b92783c378dc11)
-   invocation uses the agent schema, medium reasoning effort, CLI and Responses
+   invocation uses the agent schema, configurable reasoning effort, CLI and Responses
    proxy 0.172.0, an isolated Codex home, `:read-only` permissions and
    `drop-sudo` on a disposable Ubuntu runner. The action has 20 minutes
    inside a 35-minute job. Its default actor check requires repository write
@@ -246,6 +246,7 @@ their dependencies, including setup-node.
 | Environment secret `DOCS_OPENAI_API_KEY` | Dedicated OpenAI project key with Responses API access and access to the selected model |
 | Repository variable `DOCS_IMPACT_ENABLED` | Only `true` enables AI. Leave unset or set to `false` to disable it. |
 | Repository variable `DOCS_IMPACT_MODEL` | Optional. Defaults to `gpt-5.4-mini`. The other supported model is `gpt-5.4`. |
+| Repository variable `DOCS_IMPACT_EFFORT` | Optional. Defaults to `medium` when unset or empty. Choose a reasoning effort supported by the selected model. |
 
 ##### First hosted test
 
