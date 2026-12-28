@@ -81,6 +81,7 @@ Choose checks relevant to the change and report what ran, what failed, and what 
 | Published docs, metadata, or generated documentation | `uv run python -m rag_service.commands.documentation.validate_docs` |
 | Publication readiness | Same documentation validation command with `--production` |
 | [Release note schemas](doc-infrastructure/README.md#validate-a-structured-release-note) | `uv run python -m scripts.release_note schema --check` |
+| [Automated impact workflow](doc-infrastructure/README.md#run-the-automated-impact-assessment) | `uv run pytest tests/scripts` and `actionlint .github/workflows/docs-intake.yml`. Use offline responses and keep paid execution disabled during tests. |
 | [Documentation impact schemas](doc-infrastructure/README.md#validate-a-structured-documentation-impact-assessment) | `uv run python -m scripts.docs_impact schema --check` |
 | Python behavior | `uv run pytest` (or relevant tests for a focused change) |
 | Python lint and types | `uv run ruff check .` and `uv run mypy` |

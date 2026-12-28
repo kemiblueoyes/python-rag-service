@@ -1,0 +1,328 @@
+"""Offline workflow tests. No Codex process, API credentials or paid requests."""
+
+import hashlib
+import json
+import os
+import re
+from datetime import UTC, datetime
+from pathlib import Path
+from unittest.mock import Mock
+
+import pytest
+import yaml
+
+from scripts import docs_impact_run as job
+from scripts import docs_intake as intake
+
+ROOT = Path(__file__).resolve().parents[2]
+
+
+@pytest.fixture
+def run(tmp_path, monkeypatch):
+    source = tmp_path / "trusted"
+    source.mkdir()
+    monkeypatch.chdir(source)
+
+    def git(*args):
+        return intake.git(source, *args).decode().strip()
+
+    git("init", "-q")
+    git("config", "user.name", "Offline")
+    git("config", "user.email", "offline@example.org")
+    revisions = []
+    for name in ("base", "merge", "later"):
+        (source / "data").write_text(name + "\n")
+        git("add", "data")
+        git("commit", "-qm", name)
+        revisions.append(git("rev-parse", "HEAD"))
+    base, merge, later = revisions
+    env = dict(
+        GITHUB_WORKSPACE=str(tmp_path),
+        RUNNER_TEMP=str(tmp_path),
+        GITHUB_OUTPUT=str(tmp_path / "outputs"),
+        GITHUB_STEP_SUMMARY=str(tmp_path / "summary"),
+        GITHUB_REPOSITORY="kemiblueoyes/python-rag-service",
+        GITHUB_SHA=later,
+        GITHUB_REF="refs/heads/dev",
+        GITHUB_RUN_NUMBER="21",
+        GITHUB_RUN_ATTEMPT="1",
+        GITHUB_EVENT_NAME="workflow_dispatch",
+        GITHUB_SERVER_URL="https://github.com",
+        GITHUB_RUN_ID="111",
+        IMPACT_MODEL="gpt-5.4-mini",
+        PR_NUMBER="8",
+        ENABLED="true",
+        HAS_KEY="true",
+        GATE_RESULT="success",
+        ACTION_RESULT="success",
+        GRANT=datetime.now(UTC).strftime("%Y-%m") + ":21:8:0",
+    )
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    report = dict(
+        schema_version=1,
+        repository=env["GITHUB_REPOSITORY"],
+        event="workflow_dispatch",
+        workflow_sha=later,
+    )
+    pr = dict(
+        merged=True,
+        number=8,
+        title="Simulated",
+        body=None,
+        labels=[],
+        html_url="https://github.com/kemiblueoyes/python-rag-service/pull/8",
+        head=dict(ref="feature", sha=merge),
+        base=dict(ref="dev"),
+        commits=1,
+        merge_commit_sha=merge,
+        merged_at="2026-12-27T00:00:00Z",
+        user=dict(login="writer"),
+        changed_files=1,
+    )
+    files = [dict(filename="data", status="modified", additions=1, deletions=1)]
+    monkeypatch.setattr(intake, "github", Mock(side_effect=[pr, files]))
+    intake.collect(report, {"inputs": {"pr_number": "8"}}, "dummy")
+    assert report["comparison"] == base + ".." + merge
+    path = tmp_path / "evidence/docs-intake.json"
+    path.parent.mkdir()
+
+    def save():
+        path.write_text(json.dumps(report))
+        monkeypatch.setenv(
+            "EVIDENCE_SHA256", hashlib.sha256(path.read_bytes()).hexdigest()
+        )
+        monkeypatch.setenv("DRY_RUN", str(report["dry_run"]).lower())
+        monkeypatch.setenv("GITHUB_EVENT_NAME", report["event"])
+
+    save()
+    data = (ROOT / "tests/fixtures/docs-impact-pr-8.simulated.json").read_text()
+    old = json.loads(data)["scope"]["merged_revision"]
+    agent = json.loads(data.replace(old, merge))
+    del agent["scope"], agent["schema_version"]
+    return report, save, agent
+
+
+def finish(tmp_path, agent=None, code=0):
+    output = tmp_path / "results"
+    if agent is not None:
+        (output / "conclusions.json").write_text(
+            agent if isinstance(agent, str) else json.dumps(agent)
+        )
+    assert job.main("finish") == code
+    assert (output / "assessment.json").exists() == (code == 0 and agent is not None)
+    return json.loads((output / "execution.json").read_text()), (
+        tmp_path / "summary"
+    ).read_text()
+
+
+@pytest.mark.parametrize("manual", [True, False])
+def test_trigger_and_assembly(run, tmp_path, manual):
+    report, save, agent = run
+    if not manual:
+        report.update(event="pull_request", dry_run=False)
+        save()
+    assert job.main("prepare") == 0
+    assert (tmp_path / "outputs").read_text() == "execute=true\n"
+    assert (tmp_path / "product/data").read_text() == "merge\n"
+    agent["release_note"]["unresolved_questions"] = ["What about <img src=x>?"]
+    result, summary = finish(tmp_path, agent)
+    assert result["dry_run"] is manual and result["status"] == "validated"
+    assert result["estimated_usd"] is None and result["workflow_retries"] == 0
+    saved = json.loads((tmp_path / "results/assessment.json").read_text())
+    scope = saved.pop("scope")
+    assert scope["checkout_revision"] == report["pr"]["merge_sha"]
+    assert not scope["local_modifications"]
+    assert saved.pop("schema_version") == 1 and saved == agent
+    assert all(
+        word in summary
+        for word in ("F001", "Release note", "Coverage", "Update", "&lt;img")
+    )
+    assert "<img" not in summary
+
+
+@pytest.mark.parametrize("classification", ["Needed", "Not needed"])
+def test_no_findings(run, tmp_path, classification):
+    agent = run[2]
+    agent.update(classification=classification, findings=[])
+    if classification == "Not needed":
+        agent["release_note"]["recommendation"] = "not needed"
+        agent["no_documentation_impact"] = [
+            dict(change="Refactor", justification="No behavior change")
+        ]
+    assert job.main("prepare") == 0
+    _, text = finish(tmp_path, agent)
+    assert ("No further documentation work" in text) == (classification == "Not needed")
+    if classification == "Not needed":
+        assert "No behavior change" in text
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "missing",
+        "checksum",
+        "incomplete",
+        "excluded",
+        "wrong",
+        "dry",
+        "metadata",
+        "files",
+        "patch",
+    ],
+)
+def test_invalid_evidence(run, tmp_path, kind):
+    report, save, _ = run
+    path = tmp_path / "evidence/docs-intake.json"
+    if kind == "missing":
+        path.unlink()
+    elif kind == "checksum":
+        path.write_text("{}")
+    else:
+        if kind == "wrong":
+            report["workflow_sha"] = "0" * 40
+        elif kind == "dry":
+            report["pr"]["target"] = "main"
+            report["dry_run"] = False
+        elif kind == "files":
+            report["files"] = []
+        elif kind == "patch":
+            report["diff"]["patch"] = ""
+        elif kind == "metadata":
+            del report["pr"]["title"]
+        else:
+            report["status"] = kind
+        save()
+    assert job.main("prepare") == 1
+    assert not (tmp_path / "outputs").exists()
+
+
+@pytest.mark.parametrize(
+    "kind",
+    [
+        "dirty",
+        "revision",
+        "malformed",
+        "missing",
+        "extra",
+        "classification",
+        "timeout",
+        "temporary",
+        "changed",
+    ],
+)
+def test_fail_closed(run, tmp_path, monkeypatch, kind):
+    agent = run[2]
+    assert job.main("prepare") == 0
+    if kind == "dirty":
+        (tmp_path / "product/untracked").touch()
+    elif kind == "revision":
+        intake.git(tmp_path / "product", "checkout", "--detach", "HEAD^")
+    elif kind == "malformed":
+        agent = "{"
+    elif kind == "missing":
+        agent = None
+    elif kind == "extra":
+        agent["reviewer"] = "test"
+    elif kind == "classification":
+        agent["findings"] = []
+        agent["release_note"]["recommendation"] = "not needed"
+    elif kind == "changed":
+        original = job.impact.assemble
+
+        def changed(*args):
+            result = original(*args)
+            result.findings[0].title = "Different"
+            return result
+
+        monkeypatch.setattr(job.impact, "assemble", changed)
+    else:
+        monkeypatch.setenv(
+            "ACTION_RESULT", "cancelled" if kind == "timeout" else "failure"
+        )
+    report, text = finish(tmp_path, agent, 1)
+    assert report["status"] == "failed" and "unsuccessful" in text
+    assert (
+        report["workflow_retries"] == 0 and "No further documentation work" not in text
+    )
+    if agent is not None:
+        assert (tmp_path / "results/conclusions.json").is_file()
+
+
+def test_disabled(run, tmp_path, monkeypatch):
+    monkeypatch.delenv("ENABLED")
+    assert job.main("prepare") == 0
+    assert not (tmp_path / "outputs").exists()
+    report, text = finish(tmp_path)
+    assert report["status"] == "disabled" and "disabled" in text
+
+
+def test_gate_and_concurrent_dispatches(run):
+    env = dict(os.environ)
+    month = env["GRANT"].split(":")[0]
+    assert job.allowance(env, month) == 0
+    for key, value in [
+        ("HAS_KEY", "false"),
+        ("GRANT", ""),
+        ("IMPACT_MODEL", "unknown"),
+        ("GITHUB_REF", "refs/heads/untrusted"),
+        ("GRANT", month + ":21:8:901"),
+        ("GRANT", "2001-01:21:8:0"),
+        ("GITHUB_RUN_ATTEMPT", "2"),
+        ("GITHUB_RUN_NUMBER", "22"),
+        ("PR_NUMBER", "9"),
+    ]:
+        with pytest.raises(job.Stop):
+            job.allowance({**env, key: value}, month)
+
+
+def test_usage(tmp_path):
+    sessions = tmp_path / "sessions"
+    sessions.mkdir()
+
+    def line(n):
+        tokens = dict(input_tokens=n, cached_input_tokens=0, output_tokens=1000)
+        return (
+            json.dumps(
+                dict(
+                    type="event_msg",
+                    payload=dict(
+                        type="token_count", info=dict(total_token_usage=tokens)
+                    ),
+                )
+            )
+            + "\n"
+        )
+
+    (sessions / "one.jsonl").write_text(line(1000) + line(2000))
+    assert job.usage(tmp_path, "gpt-5.4-mini")["estimated_usd"] == 0.006
+    (sessions / "two.jsonl").touch()
+    assert job.usage(tmp_path, "gpt-5.4-mini") == {}
+
+
+def test_action_contract():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/docs-intake.yml").read_text(), Loader=yaml.BaseLoader
+    )
+    job = workflow["jobs"]["impact"]
+    assert job["needs"] == "evidence"
+    assert "result == 'success'" in job["if"] and "ready == 'true'" in job["if"]
+    assert job["permissions"] == {"contents": "read"}
+    assert "needs.evidence.outputs.dry_run" in job["env"]["DRY_RUN"]
+    actions = [s for j in workflow["jobs"].values() for s in j["steps"] if "uses" in s]
+    assert all(re.search("@[a-f0-9]{40}$", s["uses"]) for s in actions)
+    (codex,) = [s for s in actions if s["uses"].startswith("openai/codex-action@")]
+    assert codex["if"] == "steps.gate.outputs.execute == 'true'"
+    assert codex["with"]["permission-profile"] == ":read-only"
+    assert codex["with"]["safety-strategy"] == "drop-sudo"
+    assert codex["with"]["output-schema-file"].endswith(
+        "wf-docs-impact.agent.v1.schema.json"
+    )
+    assert codex["with"]["output-file"].endswith("/results/conclusions.json")
+    assert codex["with"]["working-directory"].endswith("/trusted")
+    assert (
+        "PR #8"
+        not in (
+            ROOT / "doc-infrastructure/agentic-workflow/impact-prompt.md"
+        ).read_text()
+    )

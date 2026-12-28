@@ -180,8 +180,7 @@ declared fields and rejects extra keys. Nullable fields still require a key.
 Check support for patterns, array limits and numeric bounds with the chosen
 model. JSON Schema alone cannot check all Pydantic rules, such as finding ID
 uniqueness and the relationship between evidence and scope. Run the local
-validator even when the response matches the schema. The intake workflow
-does not run the skill or these commands.
+validator even when the response matches the schema. The automated job uses these same Python models and assembly functions.
 
 After changing the models, regenerate both schemas and check for drift.
 
@@ -189,6 +188,145 @@ After changing the models, regenerate both schemas and check for drift.
 uv run python -m scripts.docs_impact schema
 uv run python -m scripts.docs_impact schema --check
 ```
+
+#### Run the automated impact assessment
+
+[Documentation intake](../.github/workflows/docs-intake.yml) still collects
+evidence for eligible merges into `dev` and manual replays. The impact job
+requires successful collection and `ready == 'true'`. It inherits the
+collector's effective dry run flag, including forced dry runs outside `dev`.
+**A dry run still costs money when Codex runs.** Neither mode writes issues,
+changes repository files or starts another skill.
+
+1. Download the evidence artifact by the name emitted by this run's evidence
+   job. Verify its SHA-256, completion, scope, event, PR and effective dry run.
+2. Check out the trusted workflow SHA under `trusted`. Use its locked
+   `docs-impact` dependencies, instructions, schema pair and validation code.
+   The collector's checkout helper creates a separate clean `product` clone
+   at the original merge. The [prompt](agentic-workflow/impact-prompt.md)
+   treats historical content as untrusted evidence. Never install or run the
+   product under assessment. Only use workflow revisions that have been
+   reviewed, including changes to scripts, dependencies and agent configuration.
+3. [Preflight](../scripts/docs_impact_run.py) checks for schema drift,
+   validates the checkout, then checks the spending allowance. Paid execution
+   is disabled by default. A disabled run still exercises preflight.
+4. One [Codex Action v1.16](https://github.com/openai/codex-action/tree/72a8252ca7bc8723ad872daa57b92783c378dc11)
+   invocation uses the agent schema, medium reasoning effort, CLI and Responses
+   proxy 0.172.0, an isolated Codex home, `:read-only` permissions and
+   `drop-sudo` on a disposable Ubuntu runner. The action has 20 minutes
+   inside a 35-minute job. Its default actor check requires repository write
+   access for the triggering user. The job token only needs contents read.
+   Intake also requires pull requests read. Checkout credentials are not persisted.
+5. The adapter rechecks the evidence and checkout. It validates the original
+   conclusions with Draft 2020-12 JSON Schema and Pydantic, calls the existing
+   assembler, checks the complete schema, Pydantic model and scope, and
+   compares every agent field before exposing `assessment.json`. The
+   [summary renderer](../scripts/docs_impact_summary.py) uses the validated
+   object directly. A successful `Not needed` includes reasons and ends work.
+
+The workflow pins checkout v7.0.1, setup-python v6.3.0, setup-uv v7.6.0,
+upload-artifact v7.0.2, download-artifact v8.0.2 and Codex Action v1.16
+by commit. Verify tags and review source before changing the pins.
+
+##### First hosted test
+
+1. After review, make this workflow available on the repository's default
+   branch for dispatch. Put the reviewed implementation on `test/docs-workflow`
+   for the replay and on `dev` for automatic runs. Check the default branch
+   in GitHub. Merging a PR into another branch does not start automatic intake.
+2. Allow the pinned actions and their dependencies, including setup-node.
+   Create the GitHub environment `docs-impact` with deployment branches
+   restricted to the reviewed branches. For the first test allow only
+   `test/docs-workflow` if other branches are not yet trusted. The environment
+   applies to the entire impact job, including disabled preflight.
+   Protect these refs. A branch name alone cannot establish trust.
+3. With `DOCS_IMPACT_ENABLED` unset, open **Actions → Documentation intake →
+   Run workflow**. Select `test/docs-workflow`, enter `8` and keep
+   `dry_run` checked. Confirm the summary names merge `13c6382` and says
+   assessment disabled. Note the **workflow run number** and check for any
+   newer runs of this workflow, including skipped ones.
+4. After cost review, create a dedicated OpenAI project API key with Responses
+   access and access to the selected model. Set the project budget target
+   to $10 per month. Enable a separate enforced project or key spend limit
+   where available. Store the key only as the `docs-impact` environment
+   secret `DOCS_OPENAI_API_KEY`. No organization admin key is required.
+5. Set repository Actions variables `DOCS_IMPACT_MODEL=gpt-5.4-mini` and
+   `DOCS_IMPACT_GRANT=YYYY-MM:RUN:PR:SPENT`. Use the current UTC month,
+   next Documentation intake run number, PR number, and current monthly
+   project spend in US cents rounded up, including any outstanding costs.
+   Example for run 42, PR 8 and zero spend in December 2026 is
+   `2026-12:42:8:0`. Check actual usage first. Never reuse this example
+   without checking the values. Set `DOCS_IMPACT_ENABLED=true` last.
+6. Dispatch PR 8 again with the same branch and dry run. The approved run
+   number can also target an eligible automatic merge into dev. An unrelated
+   run consuming the number blocks the intended test. Check the run list
+   and actual spending before issuing a fresh grant. Use a new dispatch,
+   since GitHub reruns increment the attempt and cannot spend this grant.
+7. Open the run summary and download `docs-intake-<run_id>-<attempt>` and
+   `docs-impact-<run_id>-<attempt>`. Compare findings with the independent
+   assessments. Disable by setting `DOCS_IMPACT_ENABLED=false` and clearing
+   the grant. Cancel active runs separately. Changes to variables do not
+   revoke permissions from already queued jobs.
+
+##### Costs and retry policy
+
+The spending check allows only attempt 1 of a single workflow run number
+for one PR and month. It requires at least $1 of headroom under the $10
+target. This $1 planning allowance is not a per-call ceiling. GitHub
+serializes impact jobs. It may replace a pending job when more runs queue.
+Wait for outstanding runs and reconcile usage before issuing another grant.
+Never enable unattended paid operation on the strength of this manual check.
+
+The [action manifest](https://github.com/openai/codex-action/blob/72a8252ca7bc8723ad872daa57b92783c378dc11/action.yml)
+exposes the final message, with no billing counter. The adapter reads the last
+cumulative token count when a single [CLI session](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/rollout/src/policy.rs)
+provides one. Raw sessions are never uploaded. Missing or ambiguous telemetry
+produces nulls. Counts can be partial on failure. Confirm usage with the
+project's billing dashboard, including unsuccessful runs.
+
+At [GPT-5.4 mini standard rates](https://developers.openai.com/api/docs/models/gpt-5.4-mini),
+100,000 uncached input and 10,000 output tokens would cost about **$0.12**.
+This is an illustration, not a measured PR 8 run. The estimate separates cached
+input from ordinary input and counts output once. It excludes tool fees,
+tier adjustments and other charges. Only one model runs. The alternate
+[gpt-5.4](https://developers.openai.com/api/docs/models/gpt-5.4) costs more.
+Recheck the price table before changing models.
+
+Project alerts alone cannot block requests. [Enforced spending limits](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform)
+can lag. The workflow cannot verify the operator's balance entry or enforce
+an exact cumulative cap. Before unattended execution, use an independently
+secured billing reader and persistent, atomic reservations keyed by run,
+attempt, PR and skill. Reconcile reservations against actual charges and
+block new work on stale or missing data. Keep admin credentials off the agent runner.
+
+There are **zero automatic workflow retries**. The action cannot reliably
+distinguish temporary failures from invalid schemas or already billed requests.
+Linux drop-sudo also prevents a second protected invocation in the same job.
+Internal client transport retries are outside the workflow's retry count.
+For a transient outage, reconcile charges first and authorize at most one
+fresh test. Never retry validation failures automatically.
+
+##### Results and troubleshooting
+
+- `execution.json` records the PR, run, attempt, workflow revision, skill,
+  model, dry run, action duration, retry count, available token totals and
+  estimated USD. Setup failures before Python starts can produce only a
+  minimal diagnostic. Forced runner termination can prevent artifact upload.
+- `conclusions.json` is the original output when present, even if invalid.
+  Treat it as untrusted. Only use `assessment.json` from a successful job
+  with status `validated`. Artifacts and action logs can contain repository
+  text. Restrict access accordingly.
+- Missing evidence, inconsistent metadata or a dirty checkout require fresh
+  intake and a clean clone. Check the selected ref and full Git history.
+- For a missing key, verify the environment and secret name. For a budget
+  block check UTC month, run number, attempt, PR and balance. For an action
+  failure inspect actor permissions, proxy startup, model access, timeout
+  and structured output support. A schema rejection requires reviewing the
+  provider's supported subset and the generated model before another run.
+- Missing, malformed or contradictory conclusions fail the job. Inspect
+  the raw file and validation stage. A failed assessment gives no decision.
+  Use the commands above to check assembly locally. For offline tests run
+  `uv run pytest tests/scripts` and `actionlint .github/workflows/docs-intake.yml`.
 
 #### Validate a structured release note
 

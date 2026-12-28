@@ -47,7 +47,9 @@ quote-style = "double"
 indent-style = "space"
 
 [dependency-groups]
+docs-impact = ["pydantic>=2.13.4", "jsonschema>=4.25", "types-jsonschema>=4.25"]
 dev = [
+    { include-group = "docs-impact" },
     "bm25s>=0.3.11",
     "httpx2>=2.13.1",
     "mypy>=2.3.0",
