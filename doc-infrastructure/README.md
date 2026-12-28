@@ -208,8 +208,8 @@ changes repository files or starts another skill.
    product under assessment. Only use workflow revisions that have been
    reviewed, including changes to scripts, dependencies and agent configuration.
 3. [Preflight](../scripts/docs_impact_run.py) checks for schema drift,
-   validates the checkout, then checks the spending allowance. Paid execution
-   is disabled by default. A disabled run still exercises preflight.
+   verifies the historical checkout and, when AI is enabled, checks the
+   execution branch, model and presence of the environment key.
 4. One [Codex Action v1.16](https://github.com/openai/codex-action/tree/72a8252ca7bc8723ad872daa57b92783c378dc11)
    invocation uses the agent schema, medium reasoning effort, CLI and Responses
    proxy 0.172.0, an isolated Codex home, `:read-only` permissions and
@@ -228,54 +228,62 @@ The workflow pins checkout v7.0.1, setup-python v6.3.0, setup-uv v7.6.0,
 upload-artifact v7.0.2, download-artifact v8.0.2 and Codex Action v1.16
 by commit. Verify tags and review source before changing the pins.
 
+##### Configure AI execution
+
+Keep the workflow on the default branch so GitHub offers manual dispatch.
+Select `test/docs-workflow` or `dev` to run the assessment. Dispatching from
+`main` runs intake only. Put the reviewed workflow and supporting files on
+`dev` for automatic assessments. Protect both trusted branches.
+
+Configure the GitHub environment `docs-impact` to allow only `dev` and
+`test/docs-workflow` as deployment branches. The environment applies to the
+whole impact job, including disabled preflight. For unattended merges, use
+an environment without a required reviewer. Allow the pinned actions and
+their dependencies, including setup-node.
+
+| GitHub setting | Value |
+| --- | --- |
+| Environment secret `DOCS_OPENAI_API_KEY` | Dedicated OpenAI project key with Responses API access and access to the selected model |
+| Repository variable `DOCS_IMPACT_ENABLED` | Only `true` enables AI. Leave unset or set to `false` to disable it. |
+| Repository variable `DOCS_IMPACT_MODEL` | Optional. Defaults to `gpt-5.4-mini`. The other supported model is `gpt-5.4`. |
+
 ##### First hosted test
 
-1. After review, make this workflow available on the repository's default
-   branch for dispatch. Put the reviewed implementation on `test/docs-workflow`
-   for the replay and on `dev` for automatic runs. Check the default branch
-   in GitHub. Merging a PR into another branch does not start automatic intake.
-2. Allow the pinned actions and their dependencies, including setup-node.
-   Create the GitHub environment `docs-impact` with deployment branches
-   restricted to the reviewed branches. For the first test allow only
-   `test/docs-workflow` if other branches are not yet trusted. The environment
-   applies to the entire impact job, including disabled preflight.
-   Protect these refs. A branch name alone cannot establish trust.
-3. With `DOCS_IMPACT_ENABLED` unset, open **Actions → Documentation intake →
-   Run workflow**. Select `test/docs-workflow`, enter `8` and keep
-   `dry_run` checked. Confirm the summary names merge `13c6382` and says
-   assessment disabled. Note the **workflow run number** and check for any
-   newer runs of this workflow, including skipped ones.
-4. After cost review, create a dedicated OpenAI project API key with Responses
-   access and access to the selected model. Set the project budget target
-   to $10 per month. Enable a separate enforced project or key spend limit
-   where available. Store the key only as the `docs-impact` environment
-   secret `DOCS_OPENAI_API_KEY`. No organization admin key is required.
-5. Set repository Actions variables `DOCS_IMPACT_MODEL=gpt-5.4-mini` and
-   `DOCS_IMPACT_GRANT=YYYY-MM:RUN:PR:SPENT`. Use the current UTC month,
-   next Documentation intake run number, PR number, and current monthly
-   project spend in US cents rounded up, including any outstanding costs.
-   Example for run 42, PR 8 and zero spend in December 2026 is
-   `2026-12:42:8:0`. Check actual usage first. Never reuse this example
-   without checking the values. Set `DOCS_IMPACT_ENABLED=true` last.
-6. Dispatch PR 8 again with the same branch and dry run. The approved run
-   number can also target an eligible automatic merge into dev. An unrelated
-   run consuming the number blocks the intended test. Check the run list
-   and actual spending before issuing a fresh grant. Use a new dispatch,
-   since GitHub reruns increment the attempt and cannot spend this grant.
-7. Open the run summary and download `docs-intake-<run_id>-<attempt>` and
-   `docs-impact-<run_id>-<attempt>`. Compare findings with the independent
-   assessments. Disable by setting `DOCS_IMPACT_ENABLED=false` and clearing
-   the grant. Cancel active runs separately. Changes to variables do not
-   revoke permissions from already queued jobs.
+1. After review, make the workflow available on the default branch and the
+   reviewed implementation on `test/docs-workflow`. Keep AI disabled.
+2. Open **Actions → Documentation intake → Run workflow**. Select
+   `test/docs-workflow`, enter PR `8` and leave `dry_run` checked.
+   Confirm the summary reports merge `13c6382` and a disabled assessment.
+3. For the paid test, configure the environment secret and initial model
+   above. Set `DOCS_IMPACT_ENABLED=true` last. This enables both manual
+   assessments and eligible automatic runs on branches with the new workflow.
+4. Repeat the dispatch. **Dry runs can incur API charges.** Confirm the
+   summary shows the original merge, effective dry run, classification,
+   validation results and execution details. Download the
+   `docs-intake-<run_id>-<attempt>` and `docs-impact-<run_id>-<attempt>`
+   artifacts. Compare the assessment with the independent PR 8 assessment.
+5. To repeat, dispatch the same PR again with the same settings. Each
+   execution can incur a separate charge. No variable changes are needed.
+
+##### Automatic functional test
+
+With the reviewed workflow on `dev` and AI enabled, observe the next eligible
+product PR merge into `dev`. Confirm the closed PR event starts evidence
+collection and the impact job runs when intake is ready. Check the PR number,
+merge SHA, effective dry run (`false`), summary and artifacts. An excluded PR
+should skip assessment. No per-merge configuration is needed.
+
+Set `DOCS_IMPACT_ENABLED=false` to stop future AI calls. Cancel queued or
+running jobs separately if needed. Evidence collection remains available.
 
 ##### Costs and retry policy
 
-The spending check allows only attempt 1 of a single workflow run number
-for one PR and month. It requires at least $1 of headroom under the $10
-target. This $1 planning allowance is not a per-call ceiling. GitHub
-serializes impact jobs. It may replace a pending job when more runs queue.
-Wait for outstanding runs and reconcile usage before issuing another grant.
-Never enable unattended paid operation on the strength of this manual check.
+**$10 per month is a monitoring target.** The workflow has no spending limit
+and continues assessing eligible PRs if spending exceeds the target. Review
+monthly project charges in the OpenAI dashboard separately. Use each run's
+summary and `execution.json` to identify the PR, workflow run ID, attempt,
+skill, model, duration, token counts and estimated cost. Include replays
+and failed runs when reviewing charges.
 
 The [action manifest](https://github.com/openai/codex-action/blob/72a8252ca7bc8723ad872daa57b92783c378dc11/action.yml)
 exposes the final message, with no billing counter. The adapter reads the last
@@ -292,19 +300,11 @@ tier adjustments and other charges. Only one model runs. The alternate
 [gpt-5.4](https://developers.openai.com/api/docs/models/gpt-5.4) costs more.
 Recheck the price table before changing models.
 
-Project alerts alone cannot block requests. [Enforced spending limits](https://help.openai.com/en/articles/9186755-managing-projects-in-the-api-platform)
-can lag. The workflow cannot verify the operator's balance entry or enforce
-an exact cumulative cap. Before unattended execution, use an independently
-secured billing reader and persistent, atomic reservations keyed by run,
-attempt, PR and skill. Reconcile reservations against actual charges and
-block new work on stale or missing data. Keep admin credentials off the agent runner.
-
 There are **zero automatic workflow retries**. The action cannot reliably
 distinguish temporary failures from invalid schemas or already billed requests.
 Linux drop-sudo also prevents a second protected invocation in the same job.
 Internal client transport retries are outside the workflow's retry count.
-For a transient outage, reconcile charges first and authorize at most one
-fresh test. Never retry validation failures automatically.
+After a transient failure, you can dispatch the same PR again.
 
 ##### Results and troubleshooting
 
@@ -318,8 +318,8 @@ fresh test. Never retry validation failures automatically.
   text. Restrict access accordingly.
 - Missing evidence, inconsistent metadata or a dirty checkout require fresh
   intake and a clean clone. Check the selected ref and full Git history.
-- For a missing key, verify the environment and secret name. For a budget
-  block check UTC month, run number, attempt, PR and balance. For an action
+- If assessment is skipped, check the selected branch and intake result.
+  For a missing key, verify the environment and secret name. For an action
   failure inspect actor permissions, proxy startup, model access, timeout
   and structured output support. A schema rejection requires reviewing the
   provider's supported subset and the generated model before another run.

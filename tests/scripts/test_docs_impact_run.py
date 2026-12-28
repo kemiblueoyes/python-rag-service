@@ -2,9 +2,7 @@
 
 import hashlib
 import json
-import os
 import re
-from datetime import UTC, datetime
 from pathlib import Path
 from unittest.mock import Mock
 
@@ -18,7 +16,8 @@ ROOT = Path(__file__).resolve().parents[2]
 
 
 @pytest.fixture
-def run(tmp_path, monkeypatch):
+def run(tmp_path, monkeypatch, request):
+    manual = getattr(request, "param", "workflow_dispatch") == "workflow_dispatch"
     source = tmp_path / "trusted"
     source.mkdir()
     monkeypatch.chdir(source)
@@ -43,10 +42,10 @@ def run(tmp_path, monkeypatch):
         GITHUB_STEP_SUMMARY=str(tmp_path / "summary"),
         GITHUB_REPOSITORY="kemiblueoyes/python-rag-service",
         GITHUB_SHA=later,
-        GITHUB_REF="refs/heads/dev",
+        GITHUB_REF="refs/heads/test/docs-workflow" if manual else "refs/heads/dev",
         GITHUB_RUN_NUMBER="21",
         GITHUB_RUN_ATTEMPT="1",
-        GITHUB_EVENT_NAME="workflow_dispatch",
+        GITHUB_EVENT_NAME="workflow_dispatch" if manual else "pull_request",
         GITHUB_SERVER_URL="https://github.com",
         GITHUB_RUN_ID="111",
         IMPACT_MODEL="gpt-5.4-mini",
@@ -55,14 +54,13 @@ def run(tmp_path, monkeypatch):
         HAS_KEY="true",
         GATE_RESULT="success",
         ACTION_RESULT="success",
-        GRANT=datetime.now(UTC).strftime("%Y-%m") + ":21:8:0",
     )
     for k, v in env.items():
         monkeypatch.setenv(k, v)
     report = dict(
         schema_version=1,
         repository=env["GITHUB_REPOSITORY"],
-        event="workflow_dispatch",
+        event=env["GITHUB_EVENT_NAME"],
         workflow_sha=later,
     )
     pr = dict(
@@ -82,7 +80,12 @@ def run(tmp_path, monkeypatch):
     )
     files = [dict(filename="data", status="modified", additions=1, deletions=1)]
     monkeypatch.setattr(intake, "github", Mock(side_effect=[pr, files]))
-    intake.collect(report, {"inputs": {"pr_number": "8"}}, "dummy")
+    event = (
+        {"inputs": {"pr_number": "8"}}
+        if manual
+        else {"number": 8, "pull_request": {"merge_commit_sha": merge}}
+    )
+    intake.collect(report, event, "dummy")
     assert report["comparison"] == base + ".." + merge
     path = tmp_path / "evidence/docs-intake.json"
     path.parent.mkdir()
@@ -116,12 +119,10 @@ def finish(tmp_path, agent=None, code=0):
     ).read_text()
 
 
-@pytest.mark.parametrize("manual", [True, False])
-def test_trigger_and_assembly(run, tmp_path, manual):
-    report, save, agent = run
-    if not manual:
-        report.update(event="pull_request", dry_run=False)
-        save()
+@pytest.mark.parametrize("run", ["workflow_dispatch", "pull_request"], indirect=True)
+def test_trigger_and_assembly(run, tmp_path):
+    report, _, agent = run
+    manual = report["event"] == "workflow_dispatch"
     assert job.main("prepare") == 0
     assert (tmp_path / "outputs").read_text() == "execute=true\n"
     assert (tmp_path / "product/data").read_text() == "merge\n"
@@ -129,6 +130,10 @@ def test_trigger_and_assembly(run, tmp_path, manual):
     result, summary = finish(tmp_path, agent)
     assert result["dry_run"] is manual and result["status"] == "validated"
     assert result["estimated_usd"] is None and result["workflow_retries"] == 0
+    assert result["usage"] is None and result["duration_seconds"] >= 0
+    assert "Estimated cost — unavailable" in summary
+    assert "CLI token totals — unavailable" in summary
+    assert "Run ID 111" in summary and "Dry runs still incur API charges" in summary
     saved = json.loads((tmp_path / "results/assessment.json").read_text())
     scope = saved.pop("scope")
     assert scope["checkout_revision"] == report["pr"]["merge_sha"]
@@ -249,31 +254,80 @@ def test_fail_closed(run, tmp_path, monkeypatch, kind):
         assert (tmp_path / "results/conclusions.json").is_file()
 
 
-def test_disabled(run, tmp_path, monkeypatch):
-    monkeypatch.delenv("ENABLED")
+@pytest.mark.parametrize("enabled", [None, "false"])
+def test_disabled(run, tmp_path, monkeypatch, enabled):
+    if enabled is None:
+        monkeypatch.delenv("ENABLED")
+    else:
+        monkeypatch.setenv("ENABLED", enabled)
+    monkeypatch.setenv("HAS_KEY", "false")
     assert job.main("prepare") == 0
     assert not (tmp_path / "outputs").exists()
     report, text = finish(tmp_path)
     assert report["status"] == "disabled" and "disabled" in text
 
 
-def test_gate_and_concurrent_dispatches(run):
-    env = dict(os.environ)
-    month = env["GRANT"].split(":")[0]
-    assert job.allowance(env, month) == 0
-    for key, value in [
-        ("HAS_KEY", "false"),
-        ("GRANT", ""),
-        ("IMPACT_MODEL", "unknown"),
-        ("GITHUB_REF", "refs/heads/untrusted"),
-        ("GRANT", month + ":21:8:901"),
-        ("GRANT", "2001-01:21:8:0"),
-        ("GITHUB_RUN_ATTEMPT", "2"),
-        ("GITHUB_RUN_NUMBER", "22"),
-        ("PR_NUMBER", "9"),
+@pytest.mark.parametrize(
+    "key,value,message",
+    [
+        ("HAS_KEY", "false", "DOCS_OPENAI_API_KEY"),
+        ("IMPACT_MODEL", "unknown", "Unsupported model"),
+        ("GITHUB_REF", "refs/heads/main", "trusted branch"),
+        ("GITHUB_REF", "refs/heads/feature", "trusted branch"),
+        ("GITHUB_REF", "refs/tags/dev", "trusted branch"),
+    ],
+)
+def test_configuration_blocks_execution(
+    run, tmp_path, monkeypatch, key, value, message
+):
+    monkeypatch.setenv(key, value)
+    assert job.main("prepare") == 1
+    assert not (tmp_path / "outputs").exists()
+    monkeypatch.setenv("GATE_RESULT", "failure")
+    report, summary = finish(tmp_path, code=1)
+    assert report["status"] == "failed" and message in report["error"]
+    assert "unsuccessful" in summary
+
+
+def test_repeat_manual_replay(run, tmp_path, monkeypatch):
+    # Separate runner directories for two dispatches and a user-initiated rerun.
+    for number, run_id, attempt in [
+        ("21", "111", "1"),
+        ("22", "112", "1"),
+        ("22", "112", "2"),
     ]:
-        with pytest.raises(job.Stop):
-            job.allowance({**env, key: value}, month)
+        work = tmp_path / f"{run_id}-{attempt}"
+        (work / "evidence").mkdir(parents=True)
+        evidence = Path("evidence/docs-intake.json")
+        (work / evidence).write_bytes((tmp_path / evidence).read_bytes())
+        monkeypatch.setenv("GITHUB_WORKSPACE", str(work))
+        monkeypatch.setenv("GITHUB_OUTPUT", str(work / "outputs"))
+        monkeypatch.setenv("GITHUB_STEP_SUMMARY", str(work / "summary"))
+        monkeypatch.setenv("GITHUB_RUN_NUMBER", number)
+        monkeypatch.setenv("GITHUB_RUN_ID", run_id)
+        monkeypatch.setenv("GITHUB_RUN_ATTEMPT", attempt)
+        assert job.main("prepare") == 0
+        assert (work / "outputs").read_text() == "execute=true\n"
+        report, _ = finish(work, run[2])
+        assert report["status"] == "validated" and report["dry_run"]
+        assert report["pr"] == "8" and report["attempt"] == attempt
+        assert report["run_id"] == run_id and report["workflow_retries"] == 0
+
+
+def test_usage_report(run, tmp_path):
+    assert job.main("prepare") == 0
+    sessions = tmp_path / "impact-codex/sessions"
+    sessions.mkdir(parents=True)
+    counts = dict(input_tokens=2000, cached_input_tokens=1000, output_tokens=1000)
+    event = dict(
+        type="event_msg",
+        payload=dict(type="token_count", info=dict(total_token_usage=counts)),
+    )
+    (sessions / "one.jsonl").write_text(json.dumps(event))
+    report, summary = finish(tmp_path, run[2])
+    assert report["usage"] == counts and report["estimated_usd"] == 0.005325
+    assert "2000 input (1000 cached), 1000 output" in summary
+    assert "Estimated cost — USD 0.005325" in summary
 
 
 def test_usage(tmp_path):
@@ -306,6 +360,17 @@ def test_action_contract():
     )
     job = workflow["jobs"]["impact"]
     assert job["needs"] == "evidence"
+    assert "concurrency" not in job
+    assert set(re.findall(r"refs/heads/[a-z/-]+", job["if"])) == {
+        "refs/heads/dev",
+        "refs/heads/test/docs-workflow",
+    }
+    assert job["environment"] == "docs-impact"
+    assert "gpt-5.4-mini" in job["env"]["IMPACT_MODEL"]
+    gate = next(step for step in job["steps"] if step.get("id") == "gate")
+    assert set(gate["env"]) == {"ENABLED", "HAS_KEY"}
+    assert "vars.DOCS_IMPACT_ENABLED" in gate["env"]["ENABLED"]
+    assert "secrets.DOCS_OPENAI_API_KEY" in gate["env"]["HAS_KEY"]
     assert "result == 'success'" in job["if"] and "ready == 'true'" in job["if"]
     assert job["permissions"] == {"contents": "read"}
     assert "needs.evidence.outputs.dry_run" in job["env"]["DRY_RUN"]
@@ -313,6 +378,7 @@ def test_action_contract():
     assert all(re.search("@[a-f0-9]{40}$", s["uses"]) for s in actions)
     (codex,) = [s for s in actions if s["uses"].startswith("openai/codex-action@")]
     assert codex["if"] == "steps.gate.outputs.execute == 'true'"
+    assert codex["with"]["effort"] == "medium"
     assert codex["with"]["permission-profile"] == ":read-only"
     assert codex["with"]["safety-strategy"] == "drop-sudo"
     assert codex["with"]["output-schema-file"].endswith(

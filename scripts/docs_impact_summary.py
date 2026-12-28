@@ -93,6 +93,7 @@ def render(report: dict[str, Any], result: ImpactAssessment | None) -> str:
         f"## wf-docs-impact · PR #{plain(report['pr'])}",
         f"Merge — {plain(report.get('merged_revision', 'unverified'))}",
         "",
+        f"Run ID {plain(report['run_id'])} · "
         f"Run {plain(report['run_number'])}, attempt {plain(report['attempt'])} · "
         f"Dry run {report['dry_run']} · Model {plain(report['model'])}",
         "",
@@ -104,7 +105,7 @@ def render(report: dict[str, Any], result: ImpactAssessment | None) -> str:
         f"CLI token totals — {usage}",
         "",
         f"Estimated cost — {f'USD {cost:.6f}' if cost is not None else 'unavailable'}. "
-        "Check project spending before the next paid run.",
+        "Monitor actual charges separately against the $10 monthly target.",
     ]
     if result is not None:
         lines.extend(

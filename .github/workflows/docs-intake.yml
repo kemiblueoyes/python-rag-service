@@ -66,16 +66,15 @@ jobs:
 
   impact:
     needs: evidence
-    if: needs.evidence.result == 'success' && needs.evidence.outputs.ready == 'true'
+    if: >-
+      needs.evidence.result == 'success' && needs.evidence.outputs.ready == 'true' &&
+      (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/test/docs-workflow')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
     permissions:
       contents: read
     # Configure this environment with a branch allowlist before adding its key.
     environment: docs-impact
-    concurrency:
-      group: docs-impact-paid
-      cancel-in-progress: false
     env:
       DRY_RUN: ${{ needs.evidence.outputs.dry_run }}
       EVIDENCE_SHA256: ${{ needs.evidence.outputs.digest }}
@@ -110,11 +109,10 @@ jobs:
       - name: Install only locked validation dependencies
         run: uv sync --locked --only-group docs-impact --no-install-project
 
-      - name: Verify input, checkout, schemas and spending allowance
+      - name: Verify evidence, checkout, schemas and AI configuration
         id: gate
         env:
           ENABLED: ${{ vars.DOCS_IMPACT_ENABLED }}
-          GRANT: ${{ vars.DOCS_IMPACT_GRANT }}
           HAS_KEY: ${{ secrets.DOCS_OPENAI_API_KEY != '' }}
         run: |
           mkdir -m 700 "$RUNNER_TEMP/impact-codex"

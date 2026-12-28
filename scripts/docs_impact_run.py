@@ -3,11 +3,9 @@
 import hashlib
 import json
 import os
-import re
 import subprocess
 import sys
 import time
-from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -22,8 +20,6 @@ from scripts.docs_impact_summary import render
 
 # Standard USD per million tokens: uncached input, cached input, output.
 RATES = {"gpt-5.4-mini": (0.75, 0.075, 4.50), "gpt-5.4": (2.50, 0.25, 15.0)}
-TARGET_CENTS = 1000
-RESERVE_CENTS = 100
 Record = dict[str, Any]
 
 
@@ -31,9 +27,8 @@ class Stop(ValueError):
     """Safe diagnostic for the report. Never include untrusted payloads."""
 
 
-def allowance(env: dict[str, str], month: str) -> int:
+def check_configuration(env: dict[str, str]) -> None:
     if env["GITHUB_REF"] not in {
-        "refs/heads/main",
         "refs/heads/dev",
         "refs/heads/test/docs-workflow",
     }:
@@ -42,19 +37,6 @@ def allowance(env: dict[str, str], month: str) -> int:
         raise Stop("Unsupported model. Choose a model with reviewed pricing.")
     if env.get("HAS_KEY") != "true":
         raise Stop("Set DOCS_OPENAI_API_KEY in the docs-impact environment.")
-    # One run number per workflow, including concurrent dispatches. No reruns.
-    grant = env.get("GRANT", "").split(":")
-    if (
-        env["GITHUB_RUN_ATTEMPT"] != "1"
-        or len(grant) != 4
-        or grant[:3] != [month, env["GITHUB_RUN_NUMBER"], env["PR_NUMBER"]]
-        or not re.fullmatch(r"[0-9]{1,4}", grant[3])
-    ):
-        raise Stop("Budget blocked. Review spend and grant this month, run and PR.")
-    spent = int(grant[3])
-    if spent + RESERVE_CENTS > TARGET_CENTS:
-        raise Stop("Budget blocked. Less than $1 remains in the $10 monthly target.")
-    return spent
 
 
 def evidence(path: Path, env: dict[str, str]) -> impact.Intake:
@@ -111,10 +93,7 @@ def prepare(work: Path, env: dict[str, str], report: Record) -> None:
     if env.get("ENABLED") != "true":
         report.update(status="disabled", error=None)
         return
-    report["reported_month_spend_cents"] = allowance(
-        env, datetime.now(UTC).strftime("%Y-%m")
-    )
-    report["planned_reserve_cents"] = RESERVE_CENTS
+    check_configuration(env)
     report.update(status="ready", error=None, started=time.time())
 
 
@@ -235,7 +214,6 @@ def main(mode: str) -> int:
         "estimated_usd": None,
         "duration_seconds": None,
         "workflow_retries": 0,
-        "monthly_target_cents": TARGET_CENTS,
         "error": "Check workflow setup and run inputs.",
     }
     try:
