@@ -481,6 +481,8 @@ def test_action_contract():
     (codex,) = [s for s in actions if s["uses"].startswith("openai/codex-action@")]
     assert codex["if"] == "steps.gate.outputs.execute == 'true'"
     assert job["env"]["IMPACT_EFFORT"] == "${{ vars.DOCS_IMPACT_EFFORT || 'medium' }}"
+    assert codex["with"]["codex-version"] == "0.177.3"
+    assert codex["with"]["model"] == "${{ env.IMPACT_MODEL }}"
     assert codex["with"]["effort"] == "${{ env.IMPACT_EFFORT }}"
     steps = job["steps"]
     finalize = steps[steps.index(codex) + 1]

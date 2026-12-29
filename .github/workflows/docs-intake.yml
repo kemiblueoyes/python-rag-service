@@ -137,7 +137,7 @@ jobs:
         uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
         with:
           openai-api-key: ${{ secrets.DOCS_OPENAI_API_KEY }}
-          codex-version: '0.172.0'
+          codex-version: '0.177.3'
           model: ${{ env.IMPACT_MODEL }}
           effort: ${{ env.IMPACT_EFFORT }}
           safety-strategy: drop-sudo

@@ -212,7 +212,7 @@ changes repository files or starts another skill.
    execution branch, model and presence of the environment key.
 4. One [Codex Action v1.16](https://github.com/openai/codex-action/tree/72a8252ca7bc8723ad872daa57b92783c378dc11)
    invocation uses the agent schema, configurable reasoning effort, CLI and Responses
-   proxy 0.172.0, an isolated Codex home, `:read-only` permissions and
+   proxy 0.177.3, an isolated Codex home, `:read-only` permissions and
    `drop-sudo` on a disposable Ubuntu runner. The action has 20 minutes
    inside a 35-minute job. Its default actor check requires repository write
    access for the triggering user. The job token only needs contents read.
@@ -293,7 +293,7 @@ and failed runs when reviewing charges.
 
 The [action manifest](https://github.com/openai/codex-action/blob/72a8252ca7bc8723ad872daa57b92783c378dc11/action.yml)
 exposes the final message, with no billing counter. The adapter reads the last
-cumulative token count when a single [CLI session](https://github.com/openai/codex/blob/rust-v0.172.0/codex-rs/rollout/src/policy.rs)
+cumulative token count when a single [CLI session](https://github.com/openai/codex/blob/rust-v0.177.3/codex-rs/rollout/src/policy.rs)
 provides one. Raw sessions are never uploaded. Missing or ambiguous telemetry
 produces nulls. Counts can be partial on failure. Confirm usage with the
 project's billing dashboard, including unsuccessful runs.
@@ -309,11 +309,15 @@ Recheck the price table before changing models.
 To try Astra, set `DOCS_IMPACT_MODEL` to `gpt-6.3-astra`. Keep
 `DOCS_IMPACT_EFFORT=medium` or select another supported level. The
 [pinned Action](https://github.com/openai/codex-action/blob/72a8252ca7bc8723ad872daa57b92783c378dc11/src/runCodexExec.ts)
-forwards both settings and the output schema. CLI 0.172.0 sent all three to a
-local mock Responses endpoint at medium and high effort. It warned that it
-used fallback model metadata and reported a 258,400-token context window.
-Do not assume the CLI can use Astra’s full context or all reasoning levels.
-Live project access and API acceptance still need verification.
+forwards both settings and the output schema. [Codex CLI 0.177.3](https://github.com/openai/codex/releases/tag/rust-v0.177.3)
+includes Astra in its model catalog. In local tests at medium and high
+effort, the CLI sent the selected model, effort and assessment schema to
+a mock endpoint through the matching Responses proxy. The CLI reported
+258,400 usable context tokens for Astra. Both GPT-5.4 models also forwarded
+correctly at medium effort, with a warning about fallback model metadata.
+Neither GPT-5.4 model appears in the bundled catalog of either CLI 0.172.0
+or 0.177.3. A live run is still needed to confirm project access and API
+acceptance.
 
 [Astra Standard prices](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
 in USD per million tokens apply to each request in full.
