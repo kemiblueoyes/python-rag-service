@@ -335,6 +335,71 @@ def test_usage_report(run, tmp_path):
     assert "Estimated cost — USD 0.005325" in summary
 
 
+def astra_event(inputs, *, prior=0):
+    request = dict(
+        input_tokens=inputs,
+        cached_input_tokens=1000,
+        cache_write_input_tokens=1000,
+        output_tokens=1000,
+    )
+    totals = {k: v * (prior + 1) for k, v in request.items()}
+    return dict(total_token_usage=totals, last_token_usage=request)
+
+
+def write_usage(home, *samples):
+    sessions = home / "sessions"
+    sessions.mkdir(parents=True)
+    with (sessions / "one.jsonl").open("w") as stream:
+        for info in samples:
+            event = dict(type="event_msg", payload=dict(type="token_count", info=info))
+            print(json.dumps(event), file=stream)
+
+
+@pytest.mark.parametrize(("inputs", "cost"), [(272000, 2.2104), (272001, 4.400816)])
+def test_astra_report(run, tmp_path, monkeypatch, inputs, cost):
+    monkeypatch.setenv("IMPACT_MODEL", "gpt-6.3-astra")
+    monkeypatch.setenv("IMPACT_EFFORT", "high")
+    assert job.main("prepare") == 0
+    write_usage(tmp_path / "impact-codex", astra_event(inputs))
+    report, summary = finish(tmp_path, run[2])
+    assert report["model"] == "gpt-6.3-astra" and report["effort"] == "high"
+    assert report["estimated_usd"] == cost
+    assert report["usage"]["cache_write_input_tokens"] == 1000
+    assert "1000 input tokens written to cache" in summary
+    assert "30-minute" in report["usage_warning"] and "12-hour" in summary
+
+
+def test_astra_context_is_per_request(tmp_path):
+    first = astra_event(272000)
+    write_usage(tmp_path, first, first, astra_event(272000, prior=1))
+    report = job.usage(tmp_path, "gpt-6.3-astra")
+    assert report["estimated_usd"] == 4.4208
+    assert report["usage"]["input_tokens"] == 544000
+
+
+@pytest.mark.parametrize("problem", ["missing", "gap", "overlap", "invalid"])
+def test_astra_incomplete_telemetry(tmp_path, problem):
+    event = astra_event(1999 if problem == "overlap" else 3000)
+    if problem == "missing":
+        del event["total_token_usage"]["cache_write_input_tokens"]
+    elif problem == "gap":
+        del event["last_token_usage"]
+    elif problem == "invalid":
+        event["last_token_usage"]["cache_write_input_tokens"] = -1
+    write_usage(tmp_path, event)
+    report = job.usage(tmp_path, "gpt-6.3-astra")
+    assert report.get("estimated_usd") is None
+    assert "incomplete" in report["usage_warning"]
+    assert report["usage"]["cached_input_tokens"] == 1000
+
+
+def test_existing_model_rates(tmp_path):
+    counts = dict(input_tokens=2000, cached_input_tokens=1000, output_tokens=1000)
+    write_usage(tmp_path, dict(total_token_usage=counts))
+    assert job.usage(tmp_path, "gpt-5.4")["estimated_usd"] == 0.01775
+    assert job.usage(tmp_path, "gpt-5.4-mini")["estimated_usd"] == 0.005325
+
+
 def test_usage(tmp_path):
     sessions = tmp_path / "sessions"
     sessions.mkdir()

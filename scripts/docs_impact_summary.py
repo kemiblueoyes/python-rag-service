@@ -88,6 +88,9 @@ def render(report: dict[str, Any], result: ImpactAssessment | None) -> str:
             f"{tokens['input_tokens']} input ({tokens['cached_input_tokens']} cached), "
             f"{tokens['output_tokens']} output"
         )
+        if "cache_write_input_tokens" in tokens:
+            writes = tokens["cache_write_input_tokens"]
+            usage += f", {writes} input tokens written to cache"
     seconds = report["duration_seconds"]
     lines = [
         f"## wf-docs-impact · PR #{plain(report['pr'])}",
@@ -108,6 +111,8 @@ def render(report: dict[str, Any], result: ImpactAssessment | None) -> str:
         f"Estimated cost — {f'USD {cost:.6f}' if cost is not None else 'unavailable'}. "
         "Monitor actual charges separately against the $10 monthly target.",
     ]
+    if warning := report.get("usage_warning"):
+        lines.extend(["", plain(warning)])
     if result is not None:
         lines.extend(
             [

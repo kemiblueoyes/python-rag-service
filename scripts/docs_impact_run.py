@@ -19,7 +19,14 @@ from scripts.docs_impact_models import ImpactAssessment, ImpactConclusions
 from scripts.docs_impact_summary import render
 
 # Standard USD per million tokens: uncached input, cached input, output.
-RATES = {"gpt-5.4-mini": (0.75, 0.075, 4.50), "gpt-5.4": (2.50, 0.25, 15.0)}
+ASTRA = "gpt-6.3-astra"
+RATES = {
+    "gpt-5.4-mini": (0.75, 0.075, 4.50),
+    "gpt-5.4": (2.50, 0.25, 15.0),
+    ASTRA: (8.0, 0.40, 40.0),
+}
+ASTRA_LONG = (16.0, 0.80, 60.0)
+TOKEN_FIELDS = ("input_tokens", "cached_input_tokens", "output_tokens")
 Record = dict[str, Any]
 
 
@@ -136,12 +143,50 @@ def assess(work: Path, env: dict[str, str], report: Record) -> ImpactAssessment:
     return saved
 
 
+def astra_estimate(samples: list[Record]) -> Record:
+    """Reconcile individual requests with CLI totals before choosing context tiers."""
+    fields = (*TOKEN_FIELDS, "cache_write_input_tokens")
+    previous = dict.fromkeys(fields, 0)
+    cost = 0.0
+    warning = {"usage_warning": "Astra request or cache-write counts incomplete."}
+    for sample in samples:
+        total = sample["total_token_usage"]
+        if any(type(total.get(k)) is not int for k in fields):
+            return warning
+        if all(total[k] == previous[k] for k in fields):
+            continue  # Rate-limit events can repeat the last token report.
+        request = sample.get("last_token_usage")
+        if not isinstance(request, dict) or any(
+            type(request.get(k)) is not int
+            or request[k] < 0
+            or previous[k] + request[k] != total[k]
+            for k in fields
+        ):
+            return warning
+        inputs, reads, outputs, writes = (request[k] for k in fields)
+        ordinary = inputs - reads - writes
+        if ordinary < 0:
+            return warning
+        rates = ASTRA_LONG if inputs > 272_000 else RATES[ASTRA]
+        # Standard 30-minute writes cost 1.25 times ordinary input.
+        input_rate, read_rate, output_rate = rates
+        cost += (ordinary + 1.25 * writes) * input_rate
+        cost += reads * read_rate + outputs * output_rate
+        previous = total
+
+    return {
+        "estimated_usd": round(cost / 1_000_000, 6),
+        "usage_warning": "Astra estimate assumes Standard rates and 30-minute cache "
+        "writes. The CLI omits write lifetimes. 12-hour writes cost twice as much.",
+    }
+
+
 def usage(home: Path, model: str) -> Record:
     """Best-effort CLI telemetry. Never upload the sessions or parse model prose."""
     sessions = list((home / "sessions").rglob("*.jsonl"))
     if len(sessions) != 1:
         return {}
-    totals = None
+    samples: list[Record] = []
     with sessions[0].open(encoding="utf-8") as stream:
         for line in stream:
             event = json.loads(line)
@@ -152,18 +197,22 @@ def usage(home: Path, model: str) -> Record:
                 and payload.get("type") == "token_count"
                 and payload.get("info")
             ):
-                totals = payload["info"]["total_token_usage"]
-    if not totals:
+                samples.append(payload["info"])
+    if not samples:
         return {}
-    counts = {
-        k: totals[k] for k in ("input_tokens", "cached_input_tokens", "output_tokens")
-    }
+    totals = samples[-1]["total_token_usage"]
+    counts = {k: totals[k] for k in TOKEN_FIELDS}
     if any(type(v) is not int or v < 0 for v in counts.values()):
         return {}
     cached = counts["cached_input_tokens"]
     uncached = counts["input_tokens"] - cached
     if uncached < 0:
         return {}
+    if model == ASTRA:
+        writes = totals.get("cache_write_input_tokens")
+        if type(writes) is int and 0 <= writes <= uncached:
+            counts["cache_write_input_tokens"] = writes
+        return {"usage": counts, **astra_estimate(samples)}
     a, b, c = RATES[model]
     cost = (uncached * a + cached * b + counts["output_tokens"] * c) / 1_000_000
     return {"usage": counts, "estimated_usd": round(cost, 6)}

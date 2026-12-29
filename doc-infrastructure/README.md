@@ -245,7 +245,7 @@ their dependencies, including setup-node.
 | --- | --- |
 | Environment secret `DOCS_OPENAI_API_KEY` | Dedicated OpenAI project key with Responses API access and access to the selected model |
 | Repository variable `DOCS_IMPACT_ENABLED` | Only `true` enables AI. Leave unset or set to `false` to disable it. |
-| Repository variable `DOCS_IMPACT_MODEL` | Optional. Defaults to `gpt-5.4-mini`. The other supported model is `gpt-5.4`. |
+| Repository variable `DOCS_IMPACT_MODEL` | Optional. Defaults to `gpt-5.4-mini`. Also accepts `gpt-5.4` and `gpt-6.3-astra`. |
 | Repository variable `DOCS_IMPACT_EFFORT` | Optional. Defaults to `medium` when unset or empty. Choose a reasoning effort supported by the selected model. |
 
 ##### First hosted test
@@ -305,6 +305,32 @@ input from ordinary input and counts output once. It excludes tool fees,
 tier adjustments and other charges. Only one model runs. The alternate
 [gpt-5.4](https://developers.openai.com/api/docs/models/gpt-5.4) costs more.
 Recheck the price table before changing models.
+
+To try Astra, set `DOCS_IMPACT_MODEL` to `gpt-6.3-astra`. Keep
+`DOCS_IMPACT_EFFORT=medium` or select another supported level. The
+[pinned Action](https://github.com/openai/codex-action/blob/72a8252ca7bc8723ad872daa57b92783c378dc11/src/runCodexExec.ts)
+forwards both settings and the output schema. CLI 0.172.0 sent all three to a
+local mock Responses endpoint at medium and high effort. It warned that it
+used fallback model metadata and reported a 258,400-token context window.
+Do not assume the CLI can use Astra’s full context or all reasoning levels.
+Live project access and API acceptance still need verification.
+
+[Astra Standard prices](https://developers.openai.com/api/docs/models/gpt-6.3-astra)
+in USD per million tokens apply to each request in full.
+
+| Input tokens per request | Ordinary input | Cached reads | 30-minute writes | 12-hour writes | Output |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Up to 272,000 | $8 | $0.40 | $10 | $20 | $40 |
+| Above 272,000 | $16 | $0.80 | $20 | $40 | $60 |
+
+The estimator subtracts reads and writes from total input before charging
+each category once. CLI session logs include write counts but omit the
+[cache lifetime](https://developers.openai.com/api/docs/guides/prompt-caching).
+Estimates assume the default 30 minutes. Each million 12-hour writes would
+add $10 for short requests or $20 for long requests. If request counts or
+write counts cannot be reconciled with session totals, the workflow shows
+available usage and leaves the Astra cost unavailable. Check
+`usage_warning` in `execution.json` for the pricing assumption or diagnostic.
 
 There are **zero automatic workflow retries**. The action cannot reliably
 distinguish temporary failures from invalid schemas or already billed requests.
