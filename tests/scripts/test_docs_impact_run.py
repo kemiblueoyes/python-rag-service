@@ -49,6 +49,8 @@ def run(tmp_path, monkeypatch, request):
         GITHUB_SERVER_URL="https://github.com",
         GITHUB_RUN_ID="111",
         IMPACT_MODEL="gpt-5.4-mini",
+        IMPACT_EFFORT="medium",
+        TEST_NOTES="",
         PR_NUMBER="8",
         ENABLED="true",
         HAS_KEY="true",
@@ -128,6 +130,7 @@ def test_trigger_and_assembly(run, tmp_path):
     assert (tmp_path / "product/data").read_text() == "merge\n"
     agent["release_note"]["unresolved_questions"] = ["What about <img src=x>?"]
     result, summary = finish(tmp_path, agent)
+    assert result["test_notes"] == "" and result["effort"] == "medium"
     assert result["dry_run"] is manual and result["status"] == "validated"
     assert result["estimated_usd"] is None and result["workflow_retries"] == 0
     assert result["usage"] is None and result["duration_seconds"] >= 0
@@ -263,7 +266,9 @@ def test_disabled(run, tmp_path, monkeypatch, enabled):
     monkeypatch.setenv("HAS_KEY", "false")
     assert job.main("prepare") == 0
     assert not (tmp_path / "outputs").exists()
+    monkeypatch.setenv("TEST_NOTES", "Disabled baseline")
     report, text = finish(tmp_path)
+    assert report["test_notes"] == "Disabled baseline"
     assert report["status"] == "disabled" and "disabled" in text
 
 
@@ -354,6 +359,38 @@ def test_usage(tmp_path):
     assert job.usage(tmp_path, "gpt-5.4-mini") == {}
 
 
+def test_manual_notes_only_in_final_report(run, tmp_path, monkeypatch):
+    notes = "Compare 'high' & \"medium\"\n```\n# <img> $(id)"
+    monkeypatch.setenv("IMPACT_EFFORT", "high")
+    assert job.main("prepare") == 0
+    assert "test_notes" not in (tmp_path / "results/execution.json").read_text()
+    monkeypatch.setenv("TEST_NOTES", notes)
+    report, summary = finish(tmp_path, run[2])
+    assert report["test_notes"] == notes
+    assert report["effort"] == "high" and "Effort high" in summary
+    assert "Compare" not in (tmp_path / "results/assessment.json").read_text()
+
+
+def test_run_name_and_manual_inputs():
+    workflow = yaml.load(
+        (ROOT / ".github/workflows/docs-intake.yml").read_text(), Loader=yaml.BaseLoader
+    )
+    inputs = workflow["on"]["workflow_dispatch"]["inputs"]
+    assert list(inputs) == ["pr_number", "dry_run", "test_notes"]
+    assert inputs["test_notes"] == {
+        "description": "Test notes (optional)",
+        "type": "string",
+        "required": "false",
+        "default": "",
+    }
+    assert workflow["run-name"] == (
+        "PR #${{ github.event.pull_request.number || inputs.pr_number }} — "
+        "${{ vars.DOCS_IMPACT_ENABLED == 'true' && "
+        "format('{0} — {1}', vars.DOCS_IMPACT_MODEL || 'gpt-5.4-mini', "
+        "vars.DOCS_IMPACT_EFFORT || 'medium') || 'AI disabled' }}"
+    )
+
+
 def test_action_contract():
     workflow = yaml.load(
         (ROOT / ".github/workflows/docs-intake.yml").read_text(), Loader=yaml.BaseLoader
@@ -378,7 +415,15 @@ def test_action_contract():
     assert all(re.search("@[a-f0-9]{40}$", s["uses"]) for s in actions)
     (codex,) = [s for s in actions if s["uses"].startswith("openai/codex-action@")]
     assert codex["if"] == "steps.gate.outputs.execute == 'true'"
-    assert codex["with"]["effort"] == "${{ vars.DOCS_IMPACT_EFFORT || 'medium' }}"
+    assert job["env"]["IMPACT_EFFORT"] == "${{ vars.DOCS_IMPACT_EFFORT || 'medium' }}"
+    assert codex["with"]["effort"] == "${{ env.IMPACT_EFFORT }}"
+    steps = job["steps"]
+    finalize = steps[steps.index(codex) + 1]
+    assert finalize["env"]["TEST_NOTES"] == "${{ inputs.test_notes || '' }}"
+    assert "test_notes" not in json.dumps(steps[: steps.index(finalize)]).lower()
+    assert "test_notes" not in json.dumps(job["env"]).lower()
+    prompt = ROOT / "doc-infrastructure/agentic-workflow/impact-prompt.md"
+    assert "test_notes" not in prompt.read_text().lower()
     assert codex["with"]["permission-profile"] == ":read-only"
     assert codex["with"]["safety-strategy"] == "drop-sudo"
     assert codex["with"]["output-schema-file"].endswith(

@@ -121,6 +121,21 @@ def run(
     return report
 
 
+@pytest.mark.parametrize(
+    "notes", ["", "  ", "Compare 'high' & \"medium\"\n```\n# <img> $(id)"]
+)
+def test_notes_are_literal_and_outside_evidence(history, monkeypatch, notes):
+    baseline = run(history, monkeypatch)
+    event = {"inputs": {"pr_number": "42", "test_notes": notes}}
+    assert run(history, monkeypatch, event) == baseline
+    summary = (Path.cwd().parent / "GITHUB_STEP_SUMMARY").read_text()
+    if notes.strip():
+        assert f"### Test notes\n\n````\n{notes}\n````" in summary
+        assert summary.index("### Test notes") < summary.index("GitHub reported")
+    else:
+        assert "### Test notes" not in summary
+
+
 def test_manual_replay_after_branch_advances(history, monkeypatch):
     history["pr"]["base"]["ref"] = "main"
     report = run(history, monkeypatch)

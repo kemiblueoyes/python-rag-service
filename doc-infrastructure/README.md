@@ -251,9 +251,14 @@ their dependencies, including setup-node.
 ##### First hosted test
 
 1. After review, make the workflow available on the default branch and the
-   reviewed implementation on `test/docs-workflow`. Keep AI disabled.
+   reviewed implementation on `test/docs-workflow`. Update the workflow on
+   both branches so the form and selected run support the same inputs.
+   Keep AI disabled.
 2. Open **Actions → Documentation intake → Run workflow**. Select
    `test/docs-workflow`, enter PR `8` and leave `dry_run` checked.
+   Optionally enter **Test notes** to describe the comparison. Notes appear
+   as plain text in the intake summary and in `execution.json`. Keep secrets
+   out of notes. The workflow excludes notes from the evidence and prompt.
    Confirm the summary reports merge `13c6382` and a disabled assessment.
 3. For the paid test, configure the environment secret and initial model
    above. Set `DOCS_IMPACT_ENABLED=true` last. This enables both manual
@@ -309,10 +314,13 @@ After a transient failure, you can dispatch the same PR again.
 
 ##### Results and troubleshooting
 
+Actions lists the PR number with the configured model and reasoning effort
+or **AI disabled**. Check the summary to see whether the assessment ran.
+
 - `execution.json` records the PR, run, attempt, workflow revision, skill,
-  model, dry run, action duration, retry count, available token totals and
-  estimated USD. Setup failures before Python starts can produce only a
-  minimal diagnostic. Forced runner termination can prevent artifact upload.
+  model, reasoning effort, test notes, dry run, action duration, retry count,
+  available token totals and estimated USD. Setup failures before Python
+  starts can produce only a minimal diagnostic. Forced runner termination can prevent artifact upload.
 - `conclusions.json` is the original output when present, even if invalid.
   Treat it as untrusted. Only use `assessment.json` from a successful job
   with status `validated`. Artifacts and action logs can contain repository

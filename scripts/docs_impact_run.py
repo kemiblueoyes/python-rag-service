@@ -209,6 +209,7 @@ def main(mode: str) -> int:
         "event": env["GITHUB_EVENT_NAME"],
         "dry_run": env["DRY_RUN"] == "true",
         "model": env["IMPACT_MODEL"],
+        "effort": env["IMPACT_EFFORT"],
         "status": "failed",
         "usage": None,
         "estimated_usd": None,
@@ -248,6 +249,8 @@ def main(mode: str) -> int:
         report["status"] = "failed"
         if not report.get("error"):
             report["error"] = "Cannot access workflow files. Inspect the runner logs."
+    if mode == "finish":
+        report["test_notes"] = env.get("TEST_NOTES", "")
     path.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     if mode == "finish":
         with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as out:

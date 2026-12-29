@@ -284,12 +284,17 @@ def collect(report: Record, event: Record, token: str) -> None:
     report["status"] = "complete"
 
 
-def summary(report: Record) -> str:
+def summary(report: Record, notes: str = "") -> str:
     number = report.get("number", "unknown")
     lines = [
         f"## Documentation intake for PR #{number} — {report['status']}",
         f"Event `{report['event']}` · Dry run `{report['dry_run']}`",
     ]
+    if notes.strip():
+        # A longer fence keeps even embedded Markdown fences literal.
+        longest = max(map(len, re.findall(r"`+", notes)), default=0)
+        fence = "`" * max(3, longest + 1)
+        lines.extend(["### Test notes", f"{fence}\n{notes}\n{fence}"])
     if pr := report.get("pr"):
         title = " ".join(pr["title"].splitlines())
         lines += [
@@ -326,8 +331,13 @@ def main() -> int:
         "dry_run": True,
         "status": "incomplete",
     }
+    notes = ""
     try:
         event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+        if report["event"] == "workflow_dispatch" and isinstance(event["inputs"], dict):
+            value = event["inputs"].get("test_notes")
+            if isinstance(value, str):
+                notes = value
         collect(report, event, os.environ.pop("GH_TOKEN"))
     except subprocess.CalledProcessError as exc:
         report["reason"] = {
@@ -347,7 +357,7 @@ def main() -> int:
     artifact = Path(os.environ["RUNNER_TEMP"]) / "docs-intake.json"
     artifact.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     with Path(os.environ["GITHUB_STEP_SUMMARY"]).open("a", encoding="utf-8") as stream:
-        stream.write(summary(report))
+        stream.write(summary(report, notes))
     with Path(os.environ["GITHUB_OUTPUT"]).open("a", encoding="utf-8") as stream:
         print(f"ready={str(report['status'] == 'complete').lower()}", file=stream)
         print(f"dry_run={str(report['dry_run']).lower()}", file=stream)

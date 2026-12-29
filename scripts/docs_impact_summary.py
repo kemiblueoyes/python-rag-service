@@ -95,7 +95,8 @@ def render(report: dict[str, Any], result: ImpactAssessment | None) -> str:
         "",
         f"Run ID {plain(report['run_id'])} · "
         f"Run {plain(report['run_number'])}, attempt {plain(report['attempt'])} · "
-        f"Dry run {report['dry_run']} · Model {plain(report['model'])}",
+        f"Dry run {report['dry_run']} · Model {plain(report['model'])} · "
+        f"Effort {plain(report['effort'])}",
         "",
         "Dry runs still incur API charges when Codex runs.",
         "",

@@ -1,4 +1,9 @@
 name: Documentation intake
+run-name: >-
+  PR #${{ github.event.pull_request.number || inputs.pr_number }}
+  — ${{ vars.DOCS_IMPACT_ENABLED == 'true' &&
+  format('{0} — {1}', vars.DOCS_IMPACT_MODEL || 'gpt-5.4-mini', vars.DOCS_IMPACT_EFFORT || 'medium')
+  || 'AI disabled' }}
 
 on:
   pull_request:
@@ -16,6 +21,11 @@ on:
         description: Dry run (still billable if AI runs, required outside dev)
         type: boolean
         default: true
+      test_notes:
+        description: Test notes (optional)
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -80,6 +90,7 @@ jobs:
       EVIDENCE_SHA256: ${{ needs.evidence.outputs.digest }}
       PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
       IMPACT_MODEL: ${{ vars.DOCS_IMPACT_MODEL || 'gpt-5.4-mini' }}
+      IMPACT_EFFORT: ${{ vars.DOCS_IMPACT_EFFORT || 'medium' }}
     defaults:
       run:
         working-directory: trusted
@@ -128,7 +139,7 @@ jobs:
           openai-api-key: ${{ secrets.DOCS_OPENAI_API_KEY }}
           codex-version: '0.172.0'
           model: ${{ env.IMPACT_MODEL }}
-          effort: ${{ vars.DOCS_IMPACT_EFFORT || 'medium' }}
+          effort: ${{ env.IMPACT_EFFORT }}
           safety-strategy: drop-sudo
           permission-profile: ':read-only'
           codex-home: ${{ runner.temp }}/impact-codex
@@ -141,13 +152,19 @@ jobs:
         if: always()
         working-directory: .
         env:
+          TEST_NOTES: ${{ inputs.test_notes || '' }}
           ACTION_RESULT: ${{ steps.codex.outcome }}
           GATE_RESULT: ${{ steps.gate.outcome }}
         run: |
           if [[ ! -f results/execution.json ]]; then
             mkdir -p results
             echo 'Assessment unavailable. Check evidence download, setup and schema dependencies.' >> "$GITHUB_STEP_SUMMARY"
-            echo '{"status":"setup failed","skill":"wf-docs-impact"}' > results/execution.json
+            python3 -I - <<'PY' > results/execution.json
+          import json, os
+          print(json.dumps(dict(status="setup failed", skill="wf-docs-impact",
+                                model=os.environ["IMPACT_MODEL"], effort=os.environ["IMPACT_EFFORT"],
+                                test_notes=os.environ["TEST_NOTES"])))
+          PY
             exit 1
           fi
           cd trusted
