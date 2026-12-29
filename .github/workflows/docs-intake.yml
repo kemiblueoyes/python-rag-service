@@ -1,4 +1,9 @@
 name: Documentation intake
+run-name: >-
+  PR #${{ github.event.pull_request.number || inputs.pr_number }}
+  — ${{ vars.DOCS_IMPACT_ENABLED == 'true' &&
+  format('{0} — {1}', vars.DOCS_IMPACT_MODEL || 'gpt-5.4-mini', vars.DOCS_IMPACT_EFFORT || 'medium')
+  || 'AI disabled' }}
 
 on:
   pull_request:
@@ -13,9 +18,14 @@ on:
         required: true
         type: string
       dry_run:
-        description: Dry run (required for PRs merged outside dev)
+        description: Dry run (still billable if AI runs, required outside dev)
         type: boolean
         default: true
+      test_notes:
+        description: Test notes (optional)
+        required: false
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -30,17 +40,19 @@ jobs:
     # mutation must use the effective dry_run output, never the dispatch input.
     # Only dry_run == 'false' permits writes. This job is always read-only.
     outputs:
+      artifact: docs-intake-${{ github.run_id }}-${{ github.run_attempt }}
+      digest: ${{ steps.digest.outputs.sha256 }}
       ready: ${{ steps.collect.outputs.ready }}
       dry_run: ${{ steps.collect.outputs.dry_run }}
     steps:
       - name: Check out workflow implementation and full history
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0
           persist-credentials: false
 
-      - uses: actions/setup-python@v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
         with:
           python-version: '3.12'
 
@@ -50,10 +62,121 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: python -I scripts/docs_intake.py
 
+      - name: Bind the assessment to the collected bytes
+        id: digest
+        run: echo "sha256=$(sha256sum "$RUNNER_TEMP/docs-intake.json" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
       - name: Save evidence or failure report
         if: always()
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: docs-intake-${{ github.run_id }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/docs-intake.json
+          if-no-files-found: error
+
+  impact:
+    needs: evidence
+    if: >-
+      needs.evidence.result == 'success' && needs.evidence.outputs.ready == 'true' &&
+      (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/test/docs-workflow')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    permissions:
+      contents: read
+    # Configure this environment with a branch allowlist before adding its key.
+    environment: docs-impact
+    env:
+      DRY_RUN: ${{ needs.evidence.outputs.dry_run }}
+      EVIDENCE_SHA256: ${{ needs.evidence.outputs.digest }}
+      PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+      IMPACT_MODEL: ${{ vars.DOCS_IMPACT_MODEL || 'gpt-5.4-mini' }}
+      IMPACT_EFFORT: ${{ vars.DOCS_IMPACT_EFFORT || 'medium' }}
+    defaults:
+      run:
+        working-directory: trusted
+    steps:
+      - name: Check out trusted workflow and skill
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.sha }}
+          path: trusted
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Download this run's verified evidence
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ needs.evidence.outputs.artifact }}
+          path: evidence
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+        with:
+          python-version: '3.12'
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78 # v7.6.0
+        with:
+          enable-cache: false
+
+      - name: Install only locked validation dependencies
+        run: uv sync --locked --only-group docs-impact --no-install-project
+
+      - name: Verify evidence, checkout, schemas and AI configuration
+        id: gate
+        env:
+          ENABLED: ${{ vars.DOCS_IMPACT_ENABLED }}
+          HAS_KEY: ${{ secrets.DOCS_OPENAI_API_KEY != '' }}
+        run: |
+          mkdir -m 700 "$RUNNER_TEMP/impact-codex"
+          echo 'web_search = "disabled"' > "$RUNNER_TEMP/impact-codex/config.toml"
+          .venv/bin/python -B -m scripts.docs_impact_run prepare
+
+      - name: Assess with Codex (billable even in dry runs)
+        id: codex
+        if: steps.gate.outputs.execute == 'true'
+        timeout-minutes: 20
+        uses: openai/codex-action@72a8252ca7bc8723ad872daa57b92783c378dc11 # v1.16
+        with:
+          openai-api-key: ${{ secrets.DOCS_OPENAI_API_KEY }}
+          codex-version: '0.172.0'
+          model: ${{ env.IMPACT_MODEL }}
+          effort: ${{ env.IMPACT_EFFORT }}
+          safety-strategy: drop-sudo
+          permission-profile: ':read-only'
+          codex-home: ${{ runner.temp }}/impact-codex
+          working-directory: ${{ github.workspace }}/trusted
+          prompt-file: ${{ github.workspace }}/trusted/doc-infrastructure/agentic-workflow/impact-prompt.md
+          output-schema-file: ${{ github.workspace }}/trusted/doc-infrastructure/agentic-workflow/wf-docs-impact.agent.v1.schema.json
+          output-file: ${{ github.workspace }}/results/conclusions.json
+
+      - name: Validate, assemble and summarize without another AI call
+        if: always()
+        working-directory: .
+        env:
+          TEST_NOTES: ${{ inputs.test_notes || '' }}
+          ACTION_RESULT: ${{ steps.codex.outcome }}
+          GATE_RESULT: ${{ steps.gate.outcome }}
+        run: |
+          if [[ ! -f results/execution.json ]]; then
+            mkdir -p results
+            echo 'Assessment unavailable. Check evidence download, setup and schema dependencies.' >> "$GITHUB_STEP_SUMMARY"
+            python3 -I - <<'PY' > results/execution.json
+          import json, os
+          print(json.dumps(dict(status="setup failed", skill="wf-docs-impact",
+                                model=os.environ["IMPACT_MODEL"], effort=os.environ["IMPACT_EFFORT"],
+                                test_notes=os.environ["TEST_NOTES"])))
+          PY
+            exit 1
+          fi
+          cd trusted
+          .venv/bin/python -B -m scripts.docs_impact_run finish
+
+      - name: Save assessment or failure diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: docs-impact-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            results/execution.json
+            results/conclusions.json
+            results/assessment.json
           if-no-files-found: error
