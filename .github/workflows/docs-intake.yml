@@ -235,7 +235,7 @@ jobs:
       - name: Verify assessment and reconcile the documentation Issue
         env:
           GH_TOKEN: ${{ github.token }}
-          ENABLED: ${{ vars.DOCS_IMPACT_ENABLED }}
+          DOCS_ISSUE_ENABLED: ${{ vars.DOCS_ISSUE_ENABLED || 'false' }}
           PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
           DRY_RUN: ${{ needs.evidence.outputs.dry_run }}
           EVIDENCE_SHA256: ${{ needs.evidence.outputs.digest }}
