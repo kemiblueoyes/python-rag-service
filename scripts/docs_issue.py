@@ -103,14 +103,18 @@ def generation_time(report: dict[str, Any]) -> datetime:
     return datetime.fromtimestamp(report["started"] + report["duration_seconds"], UTC)
 
 
+def preview_only(env: dict[str, str]) -> bool:
+    # Keep the intake flag intact for independent evidence verification.
+    return env["DRY_RUN"] != "false" or env.get("DOCS_ISSUE_ENABLED") != "true"
+
+
 def verified(api: GitHub, env: dict[str, str], folder: Path, intake: Path) -> Proposal:
     if (
         env["GITHUB_REF"] not in {"refs/heads/dev", "refs/heads/test/docs-workflow"}
         or git(Path.cwd(), "rev-parse", "HEAD").decode().strip() != env["GITHUB_SHA"]
         or env["GITHUB_EVENT_NAME"] not in {"workflow_dispatch", "pull_request"}
         or env["GITHUB_REPOSITORY"] != api.repository
-        or api.dry != (env["DRY_RUN"] == "true")
-        or (not api.dry and env.get("ENABLED") != "true")
+        or api.dry != preview_only(env)
     ):
         raise Stop("Untrusted execution or live Issue management disabled.")
     item = evidence(intake, env)
@@ -158,11 +162,16 @@ def hosted(env: dict[str, str]) -> int:
     with open(env["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as summary:
         print("## Documentation Issue\n", file=summary)
         try:
-            api = GitHub(env["GITHUB_REPOSITORY"], dry=env["DRY_RUN"] != "false")
+            api = GitHub(env["GITHUB_REPOSITORY"], dry=preview_only(env))
             with TemporaryDirectory() as folder:
                 p = verified(api, env, Path(folder), temp / "verified/docs-intake.json")
             print(f"**{text(p.title)}**\n", file=summary)
-            print("Dry run\n" if api.dry else "Live run\n", file=summary)
+            if env["DRY_RUN"] == "true":
+                print("Dry run\n", file=summary)
+            elif api.dry:
+                print("Preview only — DOCS_ISSUE_ENABLED is not true.\n", file=summary)
+            else:
+                print("Live run\n", file=summary)
             action = publish(api, p, temp / "issue-preview.md")
             action = re.sub(
                 r"Issue #(\d+)",

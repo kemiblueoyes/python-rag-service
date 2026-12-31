@@ -323,6 +323,13 @@ def test_job_contract():
     assert "needs.evidence.outputs.dry_run" in str(job)
     assert "environment" not in job and "OPENAI" not in str(job)
     assert "codex-action" not in str(job)
+    assert "DOCS_IMPACT_ENABLED" not in str(job)
+    assert "DOCS_ISSUE_ENABLED" not in str(jobs["impact"])
+    step = next(s for s in job["steps"] if "GH_TOKEN" in s.get("env", {}))
+    assert (
+        step["env"]["DOCS_ISSUE_ENABLED"] == "${{ vars.DOCS_ISSUE_ENABLED || 'false' }}"
+    )
+    assert "DOCS_ISSUE_ENABLED" not in job["if"]
 
 
 @pytest.mark.parametrize(
@@ -360,13 +367,13 @@ def test_artifacts(assessment, tmp_path, monkeypatch, case):
         PR_NUMBER="8",
         DRY_RUN="false",
         IMPACT_ID="28",
-        ENABLED="true",
+        DOCS_ISSUE_ENABLED="true",
         SOURCE_RUN="17",
     )
     if case == "current":
         env["SOURCE_RUN"] = ""
     if case == "disabled":
-        env["ENABLED"] = "false"
+        env["DOCS_ISSUE_ENABLED"] = "false"
     raw = dict(
         schema_version=1,
         status="complete",
@@ -467,7 +474,46 @@ def test_artifacts(assessment, tmp_path, monkeypatch, case):
         "request",
         Mock(return_value=archive + b"x" if case == "corrupt" else archive),
     )
-    if case in ("current", "replay"):
+    if case == "replay":
+        # Exercise the hosted entry point, including validation and duplicate
+        # detection. Only GitHub and the Git checkout are simulated.
+        env.update(
+            DOCS_IMPACT_ENABLED="false",
+            RUNNER_TEMP=str(tmp_path),
+            GITHUB_STEP_SUMMARY=str(tmp_path / "summary"),
+        )
+        (tmp_path / "verified").mkdir()
+        intake.rename(tmp_path / "verified/docs-intake.json")
+        simulated = SimulatedGitHub()
+
+        def client(repository, *, dry):
+            assert repository == REPO
+            simulated.dry = dry
+            return simulated
+
+        monkeypatch.setattr(job, "GitHub", client)
+        monkeypatch.setattr(simulated, "get", responses.__getitem__)
+        request = simulated.request
+
+        def route(path, method="GET", data=None):
+            if path == "actions/artifacts/28/zip":
+                assert method == "GET"
+                return archive
+            return request(path, method, data)
+
+        monkeypatch.setattr(simulated, "request", route)
+        env.pop("DOCS_ISSUE_ENABLED")
+        assert job.hosted(env) == 0
+        assert "Preview only" in (tmp_path / "summary").read_text()
+        assert not simulated.writes
+        env["DOCS_ISSUE_ENABLED"] = "true"
+        assert job.hosted(env) == 0
+        assert job.hosted(env) == 0
+        assert simulated.writes == [("POST", "issues")]
+        assert (
+            simulated.issues[0]["body"] == (tmp_path / "issue-preview.md").read_text()
+        )
+    elif case == "current":
         result = job.verified(api, env, tmp_path, intake)
         assert result.actionable and "run 17" in result.body
     else:
@@ -538,3 +584,13 @@ def test_hosted_failure_summary(tmp_path, monkeypatch):
     assert job.hosted(env) == 1
     assert "Untrusted run" in summary.read_text()
     publish.assert_not_called()
+
+
+@pytest.mark.parametrize("ai", ["true", "false"])
+@pytest.mark.parametrize("issues", [None, "", "false", "TRUE", "true"])
+@pytest.mark.parametrize("dry_run", ["true", "false"])
+def test_issue_write_gate(ai, issues, dry_run):
+    env = dict(DOCS_IMPACT_ENABLED=ai, DRY_RUN=dry_run)
+    if issues is not None:
+        env["DOCS_ISSUE_ENABLED"] = issues
+    assert job.preview_only(env) == (issues != "true" or dry_run == "true")

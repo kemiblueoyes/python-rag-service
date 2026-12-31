@@ -246,7 +246,8 @@ their dependencies, including setup-node.
 | GitHub setting | Value |
 | --- | --- |
 | Environment secret `DOCS_OPENAI_API_KEY` | Dedicated OpenAI project key with Responses API access and access to the selected model |
-| Repository variable `DOCS_IMPACT_ENABLED` | Only `true` enables AI. Leave unset or set to `false` to disable it. |
+| Repository variable `DOCS_IMPACT_ENABLED` | Only `true` enables paid Codex execution. Defaults to `false`. |
+| Repository variable `DOCS_ISSUE_ENABLED` | Only `true` allows Issue creation, history comments and updates outside dry runs. Defaults to `false`. |
 | Repository variable `DOCS_IMPACT_MODEL` | Optional. Defaults to `gpt-5.4-mini`. Also accepts `gpt-5.4` and `gpt-6.3-astra`. |
 | Repository variable `DOCS_IMPACT_EFFORT` | Optional. Defaults to `medium` when unset or empty. Choose a reasoning effort supported by the selected model. |
 
@@ -387,11 +388,24 @@ does not draft documentation or release notes.
   keep their read-only permissions. The runner provides the GitHub CLI.
 - Protect the trusted branches and review workflow changes before deployment.
   Make the new manual input available on the default branch and deploy the
-  full implementation on the selected trusted branch. Automatic management
-  starts when the implementation is on `dev` and AI is enabled.
-- A normal assessment requires the AI settings above. Setting
-  `DOCS_IMPACT_ENABLED=false` also blocks live Issue writes. An explicit
-  artifact replay can still preview an existing validated assessment.
+  full implementation on the selected trusted branch.
+
+The two repository variables work independently. Only the exact value
+`true` enables each setting. A validated replay skips Codex in every row.
+
+| `DOCS_IMPACT_ENABLED` | `DOCS_ISSUE_ENABLED` | Fresh eligible PR | Validated replay |
+| --- | --- | --- | --- |
+| `false` | `false` | Evidence only | Preview |
+| `false` | `true` | Evidence only | Can write Issues |
+| `true` | `false` | Paid assessment and preview | Preview |
+| `true` | `true` | Paid assessment and possible Issue writes | Can write Issues |
+
+An effective dry run always prevents Issue writes, including history comments.
+It still allows a preview when a validated assessment is available. When
+Issue writes are disabled, even a live request produces a preview. The
+original intake dry-run value remains unchanged for evidence verification.
+Set `DOCS_ISSUE_ENABLED=false` to stop future Issue writes independently
+of AI execution. Check queued and running jobs separately.
 
 ##### Read and maintain an Issue
 
@@ -449,8 +463,9 @@ uv run python -m scripts.docs_issue preview "$dir/assessment.json" \
 
 ##### Test on GitHub without another model call
 
-1. Open **Actions → Documentation intake → Run workflow**. Select
-   `test/docs-workflow`, PR `8`, and leave **Dry run** checked.
+1. Leave `DOCS_IMPACT_ENABLED=false` throughout this test. Start with
+   `DOCS_ISSUE_ENABLED=false`. Open **Actions → Documentation intake → Run
+   workflow**. Select `test/docs-workflow`, PR `8`, and leave **Dry run** checked.
 2. Enter `52421304463` in **Reuse a validated manual run ID** while the
    original Astra artifact remains available. Verify the field is present
    and populated before dispatch. A blank field takes the normal path and
@@ -459,8 +474,8 @@ uv run python -m scripts.docs_issue preview "$dir/assessment.json" \
    the Issue summary shows the proposed action. Download
    `docs-issue-<run_id>-<attempt>` and inspect `issue-preview.md`.
 4. After review, to test live creation, keep the original source ID,
-   ensure `DOCS_IMPACT_ENABLED=true`, clear **Dry run** and dispatch again.
-   Enabling AI also enables ordinary billable assessments. Only PRs merged
+   set `DOCS_ISSUE_ENABLED=true`, clear **Dry run** and dispatch again.
+   Keep paid execution disabled. Only PRs merged
    into `dev` can leave dry-run mode. Inspect the Issue and its label.
 5. Repeat with the same source ID to confirm an unchanged Issue. To test
    reassessment, preview a different validated source for the same PR
