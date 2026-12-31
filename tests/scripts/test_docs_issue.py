@@ -594,3 +594,46 @@ def test_issue_write_gate(ai, issues, dry_run):
     if issues is not None:
         env["DOCS_ISSUE_ENABLED"] = issues
     assert job.preview_only(env) == (issues != "true" or dry_run == "true")
+
+
+def test_writer_summary_keeps_implementation_collapsed(assessment):
+    finding = assessment["findings"][0]
+    gap = "The guide says each run always returns five results."
+    behavior = (
+        "Readers can now choose how many results to evaluate. "
+        "Reports show the selected limit."
+    )
+    finding["drift"] = f"{gap} {behavior}"
+    refs = finding["evidence"]["source_of_truth"]
+    refs[:] = [
+        dict(refs[0], description=f"Implementation detail {i}.") for i in range(12)
+    ]
+    body = proposal(assessment).body
+    visible, evidence = body.split("<details><summary>Supporting evidence</summary>")
+    assert (
+        f"**What changed**\n\n{behavior}\n\n**Documentation gap**\n\n{gap}" in visible
+    )
+    assert md.text(finding["impact"]) in visible
+    assert md.text(finding["recommended_change"]["summary"]) in visible
+    assert "Implementation detail" not in visible and "config.py" not in visible
+    assert evidence.split("</details>")[0].count("Implementation detail") == 12
+
+
+@pytest.mark.parametrize(
+    "drift,expected",
+    [
+        (
+            "Reports now include scores, but the guide omits them.",
+            "Reports now include scores.",
+        ),
+        ("The guide omits the new setting.", "Users can choose a limit."),
+    ],
+)
+def test_summary_preserves_mixed_or_gap_only_text(assessment, drift, expected):
+    finding = assessment["findings"][0]
+    finding["drift"] = drift
+    finding["evidence"]["source_of_truth"][0]["description"] = (
+        "Users can choose a limit. More detail. Another sentence."
+    )
+    body = proposal(assessment).body
+    assert f"**What changed**\n\n{expected}\n\n**Documentation gap**\n\n{drift}" in body

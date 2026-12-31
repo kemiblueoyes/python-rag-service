@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Any
 from urllib.parse import quote
 
-from scripts.docs_impact_models import FileReference, ImpactAssessment
+from scripts.docs_impact_models import FileReference, Finding, ImpactAssessment
 from scripts.docs_impact_summary import plain
 from scripts.docs_intake import git
 
@@ -103,6 +103,62 @@ def normalize(value: Any, key: str = "") -> Any:
     return value
 
 
+def change_and_gap(finding: Finding, title: str) -> tuple[str, str]:
+    """Separate explicit behavior changes from the gap without rewriting claims."""
+    gap = " ".join(finding.drift.split())
+    sentences = re.split(r"(?<=[.!?]) +", gap)
+    files = {Path(ref.path).name for ref in finding.evidence.source_of_truth}
+
+    def concise(sentence: str) -> bool:
+        return (
+            len(sentence) <= 240
+            and not any(name in sentence for name in files)
+            and not re.search(r"\S+/\S+|https?:|\bline \d+", sentence)
+        )
+
+    documentation = re.compile(
+        r"\b(docs?|guides?|reference|documentation|still|pages?|omits?|README)\b", re.I
+    )
+    # Some assessments describe both sides in one sentence.
+    for i, sentence in enumerate(sentences):
+        if not re.search(r"\b(now|no longer|instead)\b", sentence, re.I):
+            continue
+        behavior, contrast, _ = sentence.partition(", but ")
+        if not concise(behavior) or documentation.search(behavior):
+            continue
+        if contrast:
+            return behavior + ".", gap
+        if len(sentences) == 1:
+            break
+        # A short follow-up can explain the effect on readers or reports.
+        end = i + 1
+        if (
+            i > 0
+            and end < len(sentences)
+            and concise(sentences[end])
+            and not documentation.search(sentences[end])
+        ):
+            end += 1
+        return " ".join(sentences[i:end]), " ".join(sentences[:i] + sentences[end:])
+
+    # Older assessments may describe only the documentation problem. Prefer
+    # a self-contained behavior statement over a filename or a code excerpt.
+    for ref in finding.evidence.source_of_truth:
+        sentence = re.split(r"(?<=[.!?]) +", " ".join(ref.description.split()))[0]
+        if (
+            concise(sentence)
+            and not documentation.search(sentence)
+            and re.search(
+                r"\b(can|allows?|supports?|defaults?|requires?|returns?|uses?|is|are)\b",
+                sentence,
+                re.I,
+            )
+        ):
+            return sentence, gap
+    subject = re.split(r"(?<=[.!?]) +", " ".join(title.split()))[0]
+    return subject if subject.endswith((".", "!", "?")) else subject + ".", gap
+
+
 def render(a: ImpactAssessment, source: Source, digest: str) -> Proposal:
     scope = a.scope
     n = scope.pr_number
@@ -162,20 +218,16 @@ def render(a: ImpactAssessment, source: Source, digest: str) -> Proposal:
     for f in sorted(a.findings, key=lambda item: item.severity):
         e = f.evidence
         change = f.recommended_change
+        behavior, gap = change_and_gap(f, source.title)
         out.extend(
             [
                 f"### {f.id} — {text(f.title)}",
                 "| Classification | Severity | Confidence |\n|---|---|---|\n"
                 f"| {f.classification} | {f.severity} | {f.confidence.capitalize()} |",
                 "**What changed**",
-                "\n".join(
-                    dict.fromkeys(
-                        f"- **{text(Path(r.path).name)}** — {text(r.description)}"
-                        for r in e.source_of_truth
-                    )
-                ),
+                text(behavior),
                 "**Documentation gap**",
-                text(f.drift),
+                text(gap),
                 "**Reader impact**",
                 text(f.impact),
                 "**Recommended updates**",

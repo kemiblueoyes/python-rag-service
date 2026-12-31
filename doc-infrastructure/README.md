@@ -411,7 +411,10 @@ of AI execution. Check queued and running jobs separately.
 
 The title uses the verified PR number and title. The introduction links to
 the PR and merge commit. Findings keep their IDs and appear in severity
-order. The renderer draws **What changed** from the implementation evidence.
+order. **What changed** highlights one or two sentences about the new
+behavior. The renderer uses the finding’s description of the change, then
+a short evidence statement or the PR title if needed. The documentation
+gap, reader impact and recommended updates stay visible.
 Expand supporting evidence to check implementation and documentation lines
 at the merge. Missing or unverified locations appear as text. The release
 note recommendation stands alone. Expand the coverage and checks to see
