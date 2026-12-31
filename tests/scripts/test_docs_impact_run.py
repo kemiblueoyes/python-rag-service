@@ -441,7 +441,7 @@ def test_run_name_and_manual_inputs():
         (ROOT / ".github/workflows/docs-intake.yml").read_text(), Loader=yaml.BaseLoader
     )
     inputs = workflow["on"]["workflow_dispatch"]["inputs"]
-    assert list(inputs) == ["pr_number", "dry_run", "test_notes"]
+    assert list(inputs) == ["pr_number", "dry_run", "test_notes", "assessment_run_id"]
     assert inputs["test_notes"] == {
         "description": "Test notes (optional)",
         "type": "string",
@@ -450,7 +450,8 @@ def test_run_name_and_manual_inputs():
     }
     assert workflow["run-name"] == (
         "PR #${{ github.event.pull_request.number || inputs.pr_number }} — "
-        "${{ vars.DOCS_IMPACT_ENABLED == 'true' && "
+        "${{ inputs.assessment_run_id && format('Issue replay from run {0}', "
+        "inputs.assessment_run_id) || vars.DOCS_IMPACT_ENABLED == 'true' && "
         "format('{0} — {1}', vars.DOCS_IMPACT_MODEL || 'gpt-5.4-mini', "
         "vars.DOCS_IMPACT_EFFORT || 'medium') || 'AI disabled' }}"
     )

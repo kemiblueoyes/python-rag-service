@@ -195,8 +195,9 @@ uv run python -m scripts.docs_impact schema --check
 evidence for eligible merges into `dev` and manual replays. The impact job
 requires successful collection and `ready == 'true'`. It inherits the
 collector's effective dry run flag, including forced dry runs outside `dev`.
-**A dry run still costs money when Codex runs.** Neither mode writes issues,
-changes repository files or starts another skill.
+**A dry run still costs money when Codex runs.** The assessment stays
+read-only. The [Issue job](#manage-documentation-issues) can publish validated
+results on live runs. A saved assessment can bypass Codex entirely.
 
 1. Download the evidence artifact by the name emitted by this run's evidence
    job. Verify its SHA-256, completion, scope, event, PR and effective dry run.
@@ -222,7 +223,8 @@ changes repository files or starts another skill.
    assembler, checks the complete schema, Pydantic model and scope, and
    compares every agent field before exposing `assessment.json`. The
    [summary renderer](../scripts/docs_impact_summary.py) uses the validated
-   object directly. A successful `Not needed` includes reasons and ends work.
+   object directly. A successful `Not needed` includes reasons.
+   The Issue job checks for a discrepancy with an earlier assessment.
 
 The workflow pins checkout v7.0.1, setup-python v6.3.0, setup-uv v7.6.0,
 upload-artifact v7.0.2, download-artifact v8.0.2 and Codex Action v1.16
@@ -366,6 +368,130 @@ or **AI disabled**. Check the summary to see whether the assessment ran.
   the raw file and validation stage. A failed assessment gives no decision.
   Use the commands above to check assembly locally. For offline tests run
   `uv run pytest tests/scripts` and `actionlint .github/workflows/docs-intake.yml`.
+
+#### Manage documentation Issues
+
+The separate [Issue job](../.github/workflows/docs-intake.yml) uses the
+validated assessment. It makes no model calls. Writers can discuss the
+recommendations in Issue comments. The workflow collects no approvals and
+does not draft documentation or release notes.
+
+##### Set up GitHub
+
+- Enable Issues and keep the existing `documentation` label. No additional
+  labels, tokens or billing credentials are needed. Filter the backlog with
+  `is:issue is:open label:documentation "[Documentation]" in:title`.
+- Allow the Issue job to read contents and Actions artifacts and to write
+  Issues using `GITHUB_TOKEN`. Only that job requests `issues: write`.
+  It runs outside the AI environment. Evidence collection and assessment
+  keep their read-only permissions. The runner provides the GitHub CLI.
+- Protect the trusted branches and review workflow changes before deployment.
+  Make the new manual input available on the default branch and deploy the
+  full implementation on the selected trusted branch. Automatic management
+  starts when the implementation is on `dev` and AI is enabled.
+- A normal assessment requires the AI settings above. Setting
+  `DOCS_IMPACT_ENABLED=false` also blocks live Issue writes. An explicit
+  artifact replay can still preview an existing validated assessment.
+
+##### Read and maintain an Issue
+
+The title uses the verified PR number and title. The introduction links to
+the PR and merge commit. Findings keep their IDs and appear in severity
+order. The renderer draws **What changed** from the implementation evidence.
+Expand supporting evidence to check implementation and documentation lines
+at the merge. Missing or unverified locations appear as text. The release
+note recommendation stands alone. Expand the coverage and checks to see
+limitations. Assessment details identify the source run, schema, UTC date
+and SHA-256 of the exact assessment bytes.
+
+| Result | Action |
+| --- | --- |
+| Needed, potentially needed or release note only | Create an Issue or update the existing open assessment. |
+| Equivalent result | Leave the Issue unchanged. |
+| Not needed | Report in the summary. Flag an existing Issue for review. |
+| Closed Issue | Flag it for review and leave it closed. |
+| Excluded PR, failed validation or disabled assessment | No new assessment enters Issue management. |
+| Effective dry run | Report the intended action and save the Markdown preview without writing Issues or comments. |
+
+The job serializes runs by PR number and lists open and closed Issues across
+all pages. It checks the repository and PR marker, GitHub Actions bot identity
+and body checksum. A recognizable title can block creation if a marker goes
+missing. A title alone cannot authorize an update. Keep the hidden markers
+and use comments for discussion. If both title and identity markers are
+removed, GitHub has no independent PR-to-Issue registry for recovery.
+
+The comparison hash uses validated assessment values, excluding the checkout
+path. JSON indentation, object key order, renderer changes, run IDs and
+execution times do not trigger updates. Wording and list order can affect
+the comparison. Always use the exact digest for future approval integrity.
+
+Before replacing the body, the workflow copies the full previous assessment
+to a comment and reads the Issue again. It leaves titles, labels, state and
+human comments alone. GitHub does not combine the archive and update in one
+transaction. Avoid editing the body during an update. A change between the
+last read and write can still race the workflow. GitHub concurrency may
+replace a pending run when multiple runs queue for one PR.
+
+##### Preview a saved assessment locally
+
+Run from the repository root with the merge commit available in Git.
+Supply the original PR title. Omit `--execution` if the report is unavailable.
+The local command validates the assessment and renders Markdown only.
+It cannot authenticate the artifact, inspect live duplicates or publish.
+
+```bash
+dir="$HOME/Downloads/docs-impact-52421304463-1"
+uv run python -m scripts.docs_issue preview "$dir/assessment.json" \
+  --execution "$dir/execution.json" \
+  --title 'Make evaluation depth configurable across baseline and experiment com…' \
+  --output /tmp/issue-preview.md
+```
+
+##### Test on GitHub without another model call
+
+1. Open **Actions → Documentation intake → Run workflow**. Select
+   `test/docs-workflow`, PR `8`, and leave **Dry run** checked.
+2. Enter `52421304463` in **Reuse a validated manual run ID** while the
+   original Astra artifact remains available. Verify the field is present
+   and populated before dispatch. A blank field takes the normal path and
+   can incur charges even during a dry run.
+3. Confirm evidence collection succeeded, the impact job was skipped and
+   the Issue summary shows the proposed action. Download
+   `docs-issue-<run_id>-<attempt>` and inspect `issue-preview.md`.
+4. After review, to test live creation, keep the original source ID,
+   ensure `DOCS_IMPACT_ENABLED=true`, clear **Dry run** and dispatch again.
+   Enabling AI also enables ordinary billable assessments. Only PRs merged
+   into `dev` can leave dry-run mode. Inspect the Issue and its label.
+5. Repeat with the same source ID to confirm an unchanged Issue. To test
+   reassessment, preview a different validated source for the same PR
+   before running it live. Check the previous assessment comment and
+   retained discussion. A replay can deliberately restore older conclusions.
+
+Each replay collects current PR metadata and checks the original merge
+again. Reuse requires a completed, successful manual intake run in this
+repository on the same trusted branch. Its commit must be an ancestor of
+the selected revision. The latest attempt must contain the original
+`docs-impact-<run_id>-<attempt>` archive. Use the assessment run ID,
+not the Issue replay ID. The job verifies the archive digest, run identity,
+execution status, PR, revision, intake scope, schemas, Pydantic models
+and matching conclusions. A failed replay never falls back to Codex.
+
+##### Recover from a stopped Issue job
+
+- Check the summary for a conflict, changed body or duplicate. Compare the
+  original artifact with the Issue history, preserve human edits separately
+  and resolve the conflict manually before replaying.
+- For permission failures, check Actions policy and the repository label.
+  After a timeout or partial update, check for an existing Issue or archive
+  comment first. A replay reuses an identical archive comment.
+- If an artifact expired, use a different trusted source or preview a
+  saved local copy. Local files cannot authorize a live operation.
+- The archive limit is 16 MiB compressed and expanded. An Issue body or
+  archive comment over 65,536 characters blocks publication. Review the
+  complete preview artifact and handle the oversized assessment manually.
+- Run `uv run pytest tests/scripts/test_docs_issue.py` for simulated REST
+  responses and `actionlint .github/workflows/docs-intake.yml` for workflow
+  checks. Keep downloaded assessments outside the repository.
 
 #### Validate a structured release note
 

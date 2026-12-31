@@ -1,7 +1,8 @@
 name: Documentation intake
 run-name: >-
   PR #${{ github.event.pull_request.number || inputs.pr_number }}
-  — ${{ vars.DOCS_IMPACT_ENABLED == 'true' &&
+  — ${{ inputs.assessment_run_id && format('Issue replay from run {0}', inputs.assessment_run_id) ||
+  vars.DOCS_IMPACT_ENABLED == 'true' &&
   format('{0} — {1}', vars.DOCS_IMPACT_MODEL || 'gpt-5.4-mini', vars.DOCS_IMPACT_EFFORT || 'medium')
   || 'AI disabled' }}
 
@@ -23,6 +24,11 @@ on:
         default: true
       test_notes:
         description: Test notes (optional)
+        required: false
+        type: string
+        default: ''
+      assessment_run_id:
+        description: Reuse a validated manual run ID on this branch (skips Codex)
         required: false
         type: string
         default: ''
@@ -77,10 +83,14 @@ jobs:
   impact:
     needs: evidence
     if: >-
+      (github.event_name == 'pull_request' || inputs.assessment_run_id == '') &&
       needs.evidence.result == 'success' && needs.evidence.outputs.ready == 'true' &&
       (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/test/docs-workflow')
     runs-on: ubuntu-24.04
     timeout-minutes: 35
+    outputs:
+      artifact_id: ${{ steps.save.outputs.artifact-id }}
+      executed: ${{ steps.gate.outputs.execute }}
     permissions:
       contents: read
     # Configure this environment with a branch allowlist before adding its key.
@@ -171,6 +181,7 @@ jobs:
           .venv/bin/python -B -m scripts.docs_impact_run finish
 
       - name: Save assessment or failure diagnostics
+        id: save
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -180,3 +191,62 @@ jobs:
             results/conclusions.json
             results/assessment.json
           if-no-files-found: error
+
+  issue:
+    needs: [evidence, impact]
+    if: >-
+      always() && !cancelled() && needs.evidence.result == 'success' &&
+      needs.evidence.outputs.ready == 'true' &&
+      (github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/test/docs-workflow') &&
+      ((needs.impact.result == 'success' && needs.impact.outputs.executed == 'true') ||
+      (github.event_name == 'workflow_dispatch' && inputs.assessment_run_id != '' &&
+      needs.impact.result == 'skipped'))
+    concurrency:
+      group: docs-assessment-pr-${{ github.event.pull_request.number || inputs.pr_number }}
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          enable-cache: false
+
+      - run: uv sync --locked --only-group docs-impact --no-install-project
+
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: ${{ needs.evidence.outputs.artifact }}
+          path: ${{ runner.temp }}/verified
+
+      - name: Verify assessment and reconcile the documentation Issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ENABLED: ${{ vars.DOCS_IMPACT_ENABLED }}
+          PR_NUMBER: ${{ github.event.pull_request.number || inputs.pr_number }}
+          DRY_RUN: ${{ needs.evidence.outputs.dry_run }}
+          EVIDENCE_SHA256: ${{ needs.evidence.outputs.digest }}
+          IMPACT_ID: ${{ needs.impact.outputs.artifact_id }}
+          SOURCE_RUN: ${{ inputs.assessment_run_id }}
+        run: .venv/bin/python -B -m scripts.docs_issue workflow
+
+      - name: Save complete Issue preview
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: docs-issue-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/issue-preview.md
+          if-no-files-found: ignore
