@@ -374,8 +374,8 @@ or **AI disabled**. Check the summary to see whether the assessment ran.
 
 The separate [Issue job](../.github/workflows/docs-intake.yml) uses the
 validated assessment. It makes no model calls. Writers can discuss the
-recommendations in Issue comments. The workflow collects no approvals and
-does not draft documentation or release notes.
+recommendations in Issue comments. The separate [review workflow](#review-a-documentation-assessment) records
+human decisions. Neither job drafts documentation or release notes.
 
 ##### Set up GitHub
 
@@ -510,6 +510,124 @@ and matching conclusions. A failed replay never falls back to Codex.
 - Run `uv run pytest tests/scripts/test_docs_issue.py` for simulated REST
   responses and `actionlint .github/workflows/docs-intake.yml` for workflow
   checks. Keep downloaded assessments outside the repository.
+
+#### Review a documentation assessment
+
+Use [Documentation review](../.github/workflows/docs-review.yml) on the
+default branch. This workflow reads the assessment on an open, verified
+Issue. It never calls Codex, edits the Issue body or generates content.
+
+##### Configure review
+
+| Repository variable | Purpose |
+| --- | --- |
+| `DOCS_REVIEW_ENABLED` | Set to exactly `true` to process comments and write review status. Defaults to disabled. Manual previews work while disabled. |
+| `DOCS_REVIEW_SHA` | Required full 40-character SHA of a reviewed commit containing the scripts and locked dependencies. Pin the reviewed implementation from `test/docs-workflow` during testing. |
+| `DOCS_REVIEWER_IDS` | Optional comma-separated numeric GitHub user IDs, for example `1234,5678`. The personal repository owner is already authorized, including on their own PRs. |
+
+Protect the default branch, the implementation and access to repository
+variables. Install the workflow on the default branch for comment events
+and manual dispatch. Deploy the intake changes and review code together
+on each trusted intake branch. Keep the pin aligned with the intake
+implementation. Never take a checkout ref from Issue text.
+
+The identification job reads Issues. The review job uses `GITHUB_TOKEN`
+with contents read and Issues write. It accepts only human user accounts
+and ignores PR conversations, bot commands and ordinary discussion.
+Issue and review jobs serialize by product PR. Each run scans all comment
+pages in ID order so a replaced pending run can be reconciled later.
+
+The review switch works independently of paid assessment and live Issue
+management. Disabling review blocks downstream verification. Before
+re-enabling, preview outstanding comments. Reconciliation can pick up
+commands submitted while processing was off. With existing approvals,
+intake must suspend review before replacing the assessment. If review is
+disabled, enable it and replay intake to finish that change safely.
+
+##### Submit a decision
+
+Copy the version from the status comment. This example uses Issue #9's
+original PR #8 assessment. Replace the version if the comment differs.
+
+```text
+/docs-review 8be66865e3b1-r1
+F001 approve
+F002 reject — Already addressed in another PR
+F003 defer — Waiting for product confirmation
+release-note approve
+```
+
+Use one line per item. A rejection or deferral can include a reason of
+up to 500 characters after a spaced em dash. A malformed line, repeated
+item, unknown ID or wrong version rejects the entire comment. Check
+**Commands requiring correction** and submit a new comment. An approval
+for a release note requires a recommendation of `needed`.
+
+Submit only the items you want to change. Other decisions stay in effect.
+For example, to revise F003, post a new comment.
+
+```text
+/docs-review 8be66865e3b1-r1
+F003 approve
+```
+
+Editing or deleting a command invalidates its active decisions. Removing
+reviewer access has the same effect on reconciliation. Earlier approvals
+do not take their place. An identical repeat adds no new decision.
+
+##### Recover and verify decisions
+
+One bot comment shows the current table, up to eight recent decisions and
+five recent command errors. The hidden record preserves all accepted
+decisions, reasons, invalidations, assessment cycles and command feedback.
+If needed, the workflow writes additional checksum-verified history blocks
+before updating that comment. Missing blocks, multiple status comments or
+a damaged record block verification. If the visible table alone cannot fit,
+the workflow stops before replacing the record. Comments are mutable.
+Checksums detect corruption but do not protect against privileged tampering.
+
+Only the active assessment digest and review cycle apply. Equivalent
+intake replays keep the current Issue and decisions. A changed assessment
+suspends approval before replacement. Each replacement starts a new cycle,
+including a return to an older digest. A change to `Not needed` suspends
+existing review. Closed Issues cannot authorize work. If reassessment is
+interrupted, inspect the body and replay the intended validated assessment
+through intake. If a status was lost, inspect history before deliberately
+initializing a fresh pending review. Deleted history cannot be reconstructed
+from a missing snapshot once backups expire.
+
+A manual reconciliation rebuilds `approval.json` from persistent comments
+after artifact expiration. Preview runs produce `preview.json` only.
+Retain the original assessment file separately. Future execution must call
+`scripts.docs_review.authorize` for each item with the exact assessment,
+the validated record, trusted Issue and PR numbers, current configuration
+and GitHub access. It checks live comments and reviewer authorization again.
+Only a current approved item passes. A missing file, stale decision,
+unverified command or API failure must stop execution. The release-note
+simulator is separate and cannot authorize real work. No environment
+approval or downstream execution is configured here.
+
+##### Functional test with Issue #9 after deployment
+
+1. Keep `DOCS_IMPACT_ENABLED=false` and `DOCS_ISSUE_ENABLED=false`.
+   Set the reviewed SHA. Keep review disabled initially.
+2. On the default branch, run **Documentation review** for Issue `9`
+   with **Initialize** and **Preview only** checked. Inspect `status.md`
+   and `preview.json`. Check the PR, three titles and release note.
+3. After authorization for live testing, enable review and repeat with
+   **Preview only** cleared. Confirm a single pending status comment.
+4. Submit a partial review using the displayed version. Try an unknown ID
+   and verify the correction message. Submit the complete example, then
+   revise one item. Inspect the same status comment and `approval.json`.
+5. On disposable test commands only, edit or delete an active decision.
+   Verify pending status without reinstating a previous approval. Run
+   reconciliation again and confirm it does not duplicate decisions.
+6. For reassessment testing, separately enable Issue writes and replay
+   the same saved assessment, then a different validated assessment and
+   finally the original. Use intake on the trusted source branch with a
+   source run ID. Check unchanged decisions on the first replay and fresh
+   pending cycles on both replacements. Keep AI disabled throughout.
+7. Disable review when finished. No step generates documentation.
 
 #### Validate a structured release note
 

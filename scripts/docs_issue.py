@@ -146,15 +146,38 @@ def verified(api: GitHub, env: dict[str, str], folder: Path, intake: Path) -> Pr
     return render(a, source, sha(path.read_bytes()))
 
 
-def publish(api: GitHub, p: Proposal, preview: Path) -> str:
+def publish(
+    api: GitHub, p: Proposal, preview: Path, env: dict[str, str] | None = None
+) -> str:
+    def review(number: int, suspend: bool) -> None:
+        from scripts.docs_review import ReviewGitHub, sync
+        from scripts.docs_review_markdown import MARKER
+
+        if not env or api.dry:
+            return
+        if env.get("DOCS_REVIEW_ENABLED") != "true":
+            if suspend and any(
+                (x.get("body") or "").startswith(MARKER)
+                for x in api.pages(f"issues/{number}/comments")
+            ):
+                raise Stop(
+                    "Enable review to suspend existing approvals before reassessment."
+                )
+            return
+        client = ReviewGitHub(api.repository, dry=False)
+        a = sync(client, number, p.number, env, "suspend" if suspend else "intake")
+        folder = Path(env["RUNNER_TEMP"]) / "review"
+        folder.mkdir(exist_ok=True)
+        (folder / "approval.json").write_text(a.model_dump_json(indent=2))
+
     if not p.actionable and not api.dry:
-        return manage(api, p)
+        return manage(api, p, review)
     preview.write_text(p.body, encoding="utf-8")
     if len(p.body) > LIMIT:
         raise Stop(
             "Issue exceeds 65,536 characters. Review the complete preview artifact."
         )
-    return manage(api, p)
+    return manage(api, p, review)
 
 
 def hosted(env: dict[str, str]) -> int:
@@ -172,7 +195,7 @@ def hosted(env: dict[str, str]) -> int:
                 print("Preview only — DOCS_ISSUE_ENABLED is not true.\n", file=summary)
             else:
                 print("Live run\n", file=summary)
-            action = publish(api, p, temp / "issue-preview.md")
+            action = publish(api, p, temp / "issue-preview.md", env)
             action = re.sub(
                 r"Issue #(\d+)",
                 lambda m: (

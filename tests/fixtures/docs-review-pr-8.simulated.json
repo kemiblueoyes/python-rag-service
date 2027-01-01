@@ -1,0 +1,77 @@
+{
+  "schema_version": 1,
+  "repository": "kemiblueoyes/python-rag-service",
+  "issue_number": 9,
+  "pr_number": 8,
+  "cycles": [
+    {
+      "assessment_reference": {
+        "schema_version": 1,
+        "sha256": "bd6897480486f6fecd3ac2d6e754079566a193fc202aa33a0c3e3db58451949b"
+      },
+      "fingerprint": "2ca95c866e4a993df4840b75082892d96d2ba64b34f7c9141823d831bad35fc0",
+      "revision": 1,
+      "cycle_id": "577f934e3a627acba3991909f6864a574a262112114395bb4133f0487d997300",
+      "items": {
+        "F001": "Describe how to set evaluation depth",
+        "release-note": "Contributors can change the number of chunks evaluated per query without editing the evaluation commands. (needed)"
+      },
+      "recommendation": "needed"
+    }
+  ],
+  "history": [
+    {
+      "item": "F001",
+      "decision": "approved",
+      "reason": null,
+      "revision": 1,
+      "comment_id": 2,
+      "comment_sha256": "ac882fc675306dabc34d9cd1486a46c33f6ca4f3108fea32e2fc86ffcde62678",
+      "reviewer_id": 11,
+      "reviewer": "writer",
+      "decided_at": "2026-12-31T01:00:00Z",
+      "invalidated": null
+    },
+    {
+      "item": "release-note",
+      "decision": "deferred",
+      "reason": "Awaiting review",
+      "revision": 1,
+      "comment_id": 2,
+      "comment_sha256": "ac882fc675306dabc34d9cd1486a46c33f6ca4f3108fea32e2fc86ffcde62678",
+      "reviewer_id": 11,
+      "reviewer": "writer",
+      "decided_at": "2026-12-31T01:00:00Z",
+      "invalidated": null
+    }
+  ],
+  "through": 2,
+  "suspended": false,
+  "feedback": {},
+  "decisions": {
+    "F001": {
+      "item": "F001",
+      "decision": "approved",
+      "reason": null,
+      "revision": 1,
+      "comment_id": 2,
+      "comment_sha256": "ac882fc675306dabc34d9cd1486a46c33f6ca4f3108fea32e2fc86ffcde62678",
+      "reviewer_id": 11,
+      "reviewer": "writer",
+      "decided_at": "2026-12-31T01:00:00Z",
+      "invalidated": null
+    },
+    "release-note": {
+      "item": "release-note",
+      "decision": "deferred",
+      "reason": "Awaiting review",
+      "revision": 1,
+      "comment_id": 2,
+      "comment_sha256": "ac882fc675306dabc34d9cd1486a46c33f6ca4f3108fea32e2fc86ffcde62678",
+      "reviewer_id": 11,
+      "reviewer": "writer",
+      "decided_at": "2026-12-31T01:00:00Z",
+      "invalidated": null
+    }
+  }
+}

@@ -1,0 +1,249 @@
+{
+  "$defs": {
+    "AssessmentReference": {
+      "additionalProperties": false,
+      "properties": {
+        "schema_version": {
+          "maximum": 1,
+          "minimum": 1,
+          "title": "Schema Version",
+          "type": "integer"
+        },
+        "sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Sha256",
+          "type": "string"
+        }
+      },
+      "required": [
+        "schema_version",
+        "sha256"
+      ],
+      "title": "AssessmentReference",
+      "type": "object"
+    },
+    "Cycle": {
+      "additionalProperties": false,
+      "properties": {
+        "assessment_reference": {
+          "$ref": "#/$defs/AssessmentReference"
+        },
+        "fingerprint": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Fingerprint",
+          "type": "string"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "cycle_id": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Cycle Id",
+          "type": "string"
+        },
+        "items": {
+          "additionalProperties": {
+            "pattern": "\\S",
+            "type": "string"
+          },
+          "title": "Items",
+          "type": "object"
+        },
+        "recommendation": {
+          "enum": [
+            "needed",
+            "uncertain",
+            "not needed"
+          ],
+          "title": "Recommendation",
+          "type": "string"
+        }
+      },
+      "required": [
+        "assessment_reference",
+        "fingerprint",
+        "revision",
+        "cycle_id",
+        "items",
+        "recommendation"
+      ],
+      "title": "Cycle",
+      "type": "object"
+    },
+    "Vote": {
+      "additionalProperties": false,
+      "properties": {
+        "item": {
+          "pattern": "\\S",
+          "title": "Item",
+          "type": "string"
+        },
+        "decision": {
+          "enum": [
+            "approved",
+            "rejected",
+            "deferred"
+          ],
+          "title": "Decision",
+          "type": "string"
+        },
+        "reason": {
+          "anyOf": [
+            {
+              "pattern": "\\S",
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "title": "Reason"
+        },
+        "revision": {
+          "minimum": 1,
+          "title": "Revision",
+          "type": "integer"
+        },
+        "comment_id": {
+          "minimum": 1,
+          "title": "Comment Id",
+          "type": "integer"
+        },
+        "comment_sha256": {
+          "pattern": "^[a-f0-9]{64}$",
+          "title": "Comment Sha256",
+          "type": "string"
+        },
+        "reviewer_id": {
+          "minimum": 1,
+          "title": "Reviewer Id",
+          "type": "integer"
+        },
+        "reviewer": {
+          "pattern": "\\S",
+          "title": "Reviewer",
+          "type": "string"
+        },
+        "decided_at": {
+          "pattern": "\\S",
+          "title": "Decided At",
+          "type": "string"
+        },
+        "invalidated": {
+          "anyOf": [
+            {
+              "enum": [
+                "edited",
+                "deleted",
+                "unauthorized"
+              ],
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ],
+          "default": null,
+          "title": "Invalidated"
+        }
+      },
+      "required": [
+        "item",
+        "decision",
+        "reason",
+        "revision",
+        "comment_id",
+        "comment_sha256",
+        "reviewer_id",
+        "reviewer",
+        "decided_at"
+      ],
+      "title": "Vote",
+      "type": "object"
+    }
+  },
+  "additionalProperties": false,
+  "properties": {
+    "schema_version": {
+      "default": 1,
+      "maximum": 1,
+      "minimum": 1,
+      "title": "Schema Version",
+      "type": "integer"
+    },
+    "repository": {
+      "pattern": "\\S",
+      "title": "Repository",
+      "type": "string"
+    },
+    "issue_number": {
+      "minimum": 1,
+      "title": "Issue Number",
+      "type": "integer"
+    },
+    "pr_number": {
+      "minimum": 1,
+      "title": "Pr Number",
+      "type": "integer"
+    },
+    "cycles": {
+      "items": {
+        "$ref": "#/$defs/Cycle"
+      },
+      "minItems": 1,
+      "title": "Cycles",
+      "type": "array"
+    },
+    "history": {
+      "items": {
+        "$ref": "#/$defs/Vote"
+      },
+      "title": "History",
+      "type": "array"
+    },
+    "through": {
+      "minimum": 0,
+      "title": "Through",
+      "type": "integer"
+    },
+    "suspended": {
+      "default": false,
+      "title": "Suspended",
+      "type": "boolean"
+    },
+    "feedback": {
+      "additionalProperties": {
+        "pattern": "\\S",
+        "type": "string"
+      },
+      "title": "Feedback",
+      "type": "object"
+    },
+    "decisions": {
+      "additionalProperties": {
+        "anyOf": [
+          {
+            "$ref": "#/$defs/Vote"
+          },
+          {
+            "type": "null"
+          }
+        ]
+      },
+      "title": "Decisions",
+      "type": "object"
+    }
+  },
+  "required": [
+    "repository",
+    "issue_number",
+    "pr_number",
+    "cycles",
+    "through",
+    "decisions"
+  ],
+  "title": "Approval",
+  "type": "object"
+}

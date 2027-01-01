@@ -16,6 +16,14 @@ class Record(BaseModel):
     model_config = ConfigDict(extra="forbid", strict=True)
 
 
+Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
+
+
+class AssessmentReference(Record):
+    schema_version: Version
+    sha256: Digest
+
+
 class FileReference(Record):
     """Cite one passage. Explain unavailable links in the description."""
 

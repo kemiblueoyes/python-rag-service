@@ -8,6 +8,9 @@ import yaml
 from pydantic import Field, model_validator
 
 from scripts.docs_impact_models import (
+    AssessmentReference as AssessmentReference,
+)
+from scripts.docs_impact_models import (
     FileReference,
     Positive,
     PullRequestScope,
@@ -22,7 +25,6 @@ SEE = {
     f"See [Page or section title]({PLACEHOLDER}).",
     f"See [Upgrade or migration guide]({PLACEHOLDER}).",
 }
-Digest = Annotated[str, Field(pattern=r"^[a-f0-9]{64}$")]
 Day = Annotated[str, Field(pattern=r"^\d{4}-\d{2}-\d{2}$")]
 
 
@@ -109,11 +111,6 @@ class Proposal(Record):
                 f"list each unresolved placeholder once at MDX lines {lines}"
             )
         return self
-
-
-class AssessmentReference(Record):
-    schema_version: Version
-    sha256: Digest
 
 
 class ReleaseNote(Proposal):

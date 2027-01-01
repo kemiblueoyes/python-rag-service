@@ -3,7 +3,7 @@
 import json
 import re
 import subprocess
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from typing import Any
 
 from scripts.docs_impact_run import Stop
@@ -19,13 +19,21 @@ class GitHub:
         self.repository = repository
         self.dry = dry
 
+    def allow_comment_edit(self, route: str) -> bool:
+        return False
+
     def request(
         self, route: str, method: str = "GET", data: Record | None = None
     ) -> bytes:
         allowed_write = (
             (method, route) == ("POST", "issues")
             or (method == "POST" and re.fullmatch(r"issues/\d+/comments", route))
-            or (method == "PATCH" and re.fullmatch(r"issues/\d+", route))
+            or (
+                method == "PATCH"
+                and (
+                    re.fullmatch(r"issues/\d+", route) or self.allow_comment_edit(route)
+                )
+            )
         )
         if method != "GET" and (self.dry or not allowed_write):
             raise Stop("Blocked an unexpected GitHub write.")
@@ -82,13 +90,14 @@ def owned(record: Record) -> bool:
     )
 
 
-def verify(issue: Record, proposal: Proposal) -> str:
+def verify(issue: Record, proposal: Proposal | str) -> str:
+    marker = proposal if isinstance(proposal, str) else proposal.marker
     if not owned(issue) or "pull_request" in issue:
         raise Stop("Conflicting Issue owner. Inspect the marker manually.")
     body = (issue["body"] or "").replace("\r\n", "\n")
     header, _, content = body.partition("\n\n")
     match = re.fullmatch(
-        re.escape(proposal.marker)
+        re.escape(marker)
         + r"\n<!-- comparison ([a-f0-9]{64}) content ([a-f0-9]{64}) -->",
         header,
     )
@@ -99,7 +108,9 @@ def verify(issue: Record, proposal: Proposal) -> str:
     return str(match[1])
 
 
-def manage(api: GitHub, p: Proposal) -> str:
+def manage(
+    api: GitHub, p: Proposal, review: Callable[[int, bool], None] | None = None
+) -> str:
     prefix = p.title.split(" — ", 1)[0] + " — "
     matches = []
     for issue in api.pages("issues?state=all&sort=created&direction=asc"):
@@ -145,12 +156,16 @@ def manage(api: GitHub, p: Proposal) -> str:
             or not any(x["name"] == "documentation" for x in created["labels"])
         ):
             raise Stop("Creation response mismatch. Inspect Issues before retrying.")
+        if review:
+            review(created["number"], False)
         return f"Created Issue #{created['number']}."
 
     old = matches[0]
     number = int(old["number"])
     previous = verify(old, p)
     if not p.actionable:
+        if review and not api.dry and old["state"] == "open":
+            review(number, True)
         return (
             f"Flag Issue #{number} for review — now Not needed. State left unchanged."
         )
@@ -159,6 +174,8 @@ def manage(api: GitHub, p: Proposal) -> str:
     if old["state"] != "open":
         raise Stop("Unknown Issue state.")
     if previous == p.fingerprint:
+        if review and not api.dry:
+            review(number, False)
         return f"Skip Issue #{number} — equivalent assessment."
     route = f"issues/{number}"
     archive = (
@@ -171,6 +188,8 @@ def manage(api: GitHub, p: Proposal) -> str:
         )
     if api.dry:
         return f"Would archive the previous assessment and update Issue #{number}."
+    if review:
+        review(number, True)
     # Preserve the complete prior snapshot before touching the current body.
     # A retry after an interrupted PATCH can reuse the existing archive.
     comments = route + "/comments"
@@ -193,4 +212,6 @@ def manage(api: GitHub, p: Proposal) -> str:
         or verify(updated, p) != p.fingerprint
     ):
         raise Stop("Could not confirm Issue update. Inspect its history.")
+    if review:
+        review(number, False)
     return f"Updated Issue #{number}. Previous assessment retained in a comment."

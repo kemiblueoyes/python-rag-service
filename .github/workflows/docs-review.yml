@@ -1,0 +1,94 @@
+name: Documentation review
+on:
+  issue_comment:
+    types: [created, edited, deleted]
+  workflow_dispatch:
+    inputs:
+      issue_number:
+        description: Documentation assessment Issue number
+        type: string
+        required: true
+      initialize:
+        description: Initialize a missing status with all decisions pending
+        type: boolean
+        default: false
+      preview:
+        description: Preview only
+        type: boolean
+        default: true
+
+permissions:
+  issues: read
+
+jobs:
+  identify:
+    if: >-
+      github.ref == format('refs/heads/{0}', github.event.repository.default_branch) &&
+      (github.event_name == 'workflow_dispatch' ||
+      (!github.event.issue.pull_request && github.event.issue.user.id == 41898282 &&
+       github.event.issue.state == 'open' && vars.DOCS_REVIEW_ENABLED == 'true' &&
+       github.event.comment.user.type == 'User'))
+    runs-on: ubuntu-24.04
+    timeout-minutes: 3
+    outputs:
+      pr: ${{ steps.lookup.outputs.pr }}
+    steps:
+      - id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          REVISION: ${{ vars.DOCS_REVIEW_SHA }}
+        run: |
+          python3 -I - <<'PY'
+          import json, os, re, subprocess
+          repo = os.environ["GITHUB_REPOSITORY"]
+          number = os.environ["NUMBER"]
+          if not re.fullmatch("[1-9][0-9]*", number) or not re.fullmatch("[a-f0-9]{40}", os.environ["REVISION"]):
+              raise SystemExit("Check Issue number and DOCS_REVIEW_SHA")
+          issue = json.loads(subprocess.check_output(["gh","api",f"repos/{repo}/issues/{number}"]))
+          marker = re.match(r"<!-- docs-assessment:v1 "+re.escape(repo)+r" PR ([1-9][0-9]*) -->", issue["body"] or "")
+          if not marker or "pull_request" in issue or issue["user"]["id"] != 41898282:
+              raise SystemExit("Expected a workflow-created assessment Issue")
+          with open(os.environ["GITHUB_OUTPUT"],"a") as out:
+              print("pr="+marker[1],file=out)
+          PY
+
+  review:
+    needs: identify
+    concurrency:
+      group: docs-assessment-pr-${{ needs.identify.outputs.pr }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      issues: write
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ vars.DOCS_REVIEW_SHA }}
+          persist-credentials: false
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1
+        with:
+          python-version: '3.12'
+      - uses: astral-sh/setup-uv@37802adc94f370d6bfd71619e3f0bf239e1f3b78
+        with:
+          enable-cache: false
+      - run: uv sync --locked --only-group docs-impact --no-install-project
+      - name: Reconcile human review comments
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DOCS_REVIEW_ENABLED: ${{ vars.DOCS_REVIEW_ENABLED || 'false' }}
+          REVIEW_OWNER_ID: ${{ github.repository_owner_id }}
+          DOCS_REVIEWER_IDS: ${{ vars.DOCS_REVIEWER_IDS }}
+          ISSUE_NUMBER: ${{ github.event.issue.number || inputs.issue_number }}
+          PR_NUMBER: ${{ needs.identify.outputs.pr }}
+          EDITED_ID: ${{ github.event.action == 'edited' && github.event.comment.id || '' }}
+          INITIALIZE: ${{ inputs.initialize }}
+          PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.preview }}
+        run: .venv/bin/python -B -m scripts.docs_review workflow
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: docs-review-${{ github.run_id }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/review/
+          if-no-files-found: error
